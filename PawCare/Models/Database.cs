@@ -21,6 +21,9 @@ namespace PawCare.Models
         public DbSet<Category> Categories { get; set; }
         public DbSet<Product> Products { get; set; }
 
+        //payment
+        public DbSet<Payment> Payments { get; set; }
+
        
 
     }
