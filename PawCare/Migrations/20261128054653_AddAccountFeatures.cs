@@ -32,14 +32,6 @@ namespace PawCare.Migrations
                 nullable: true);
 
             migrationBuilder.AddColumn<string>(
-                name: "Gender",
-                table: "Pets",
-                type: "nvarchar(10)",
-                maxLength: 10,
-                nullable: false,
-                defaultValue: "");
-
-            migrationBuilder.AddColumn<string>(
                 name: "PhotoURL",
                 table: "Customers",
                 type: "nvarchar(100)",
@@ -85,9 +77,7 @@ namespace PawCare.Migrations
                 name: "ResetTokenHash",
                 table: "Staff");
 
-            migrationBuilder.DropColumn(
-                name: "Gender",
-                table: "Pets");
+            
 
             migrationBuilder.DropColumn(
                 name: "PhotoURL",

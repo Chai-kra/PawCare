@@ -3,6 +3,8 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
 using PawCare.Models;
+using PawCare.Services;
+using System.Security.Claims;
 
 namespace PawCare.Controllers;
 
@@ -10,10 +12,12 @@ namespace PawCare.Controllers;
 public class BookingController : Controller
 {
     private readonly Database db;
+    private readonly PaymentService payments;
 
-    public BookingController(Database db)
+    public BookingController(Database db, PaymentService payments)
     {
         this.db = db;
+        this.payments = payments;
     }
 
     // Id of the logged-in customer, read from the login cookie (extension method in Models/AuthHelpers.cs)
@@ -163,7 +167,7 @@ public class BookingController : Controller
     }
 
     // ------------------------------------------------------------ Details
-    public async Task<IActionResult> Details(string id)
+    public async Task<IActionResult> Details(string id, bool paid = false)
     {
         var vm = await db.Appointments
             .Where(a => a.Id == id && a.CustomerId == CustomerId)  
@@ -185,6 +189,7 @@ public class BookingController : Controller
         if (vm == null) return NotFound();
 
         vm.CanCancel = BookingRules.CanCancel(vm.Status, vm.StartTime);
+        ViewBag.JustPaid = paid;
         return View(vm);
     }
 
@@ -205,6 +210,7 @@ public class BookingController : Controller
         return View(new CancelVM { Id = a.Id, PetName = a.Pets.Name, StartTime = a.StartTime });
     }
 
+    //POST (Cancel)
     [HttpPost]
     public async Task<IActionResult> Cancel(CancelVM vm)
     {
@@ -221,8 +227,8 @@ public class BookingController : Controller
             a.CancelReason = vm.Reason.Trim();
             a.CancelledAt = DateTime.Now;
             await db.SaveChangesAsync();
+            await payments.HandleCancellationAsync(a.Id);
 
-            // TODO (Payment module): if already paid, trigger the Stripe refund here.
             TempData["Success"] = "Your appointment has been cancelled.";
             return RedirectToAction(nameof(Menu));
         }
@@ -236,18 +242,24 @@ public class BookingController : Controller
     // Stand-in until the Payment module (Stripe) sets the status.
     // Delete this action, and the "Simulate payment" button in Details.cshtml, when Stripe is added.
     [HttpPost]
-    public async Task<IActionResult> SimulatePayment(string id)
+    public async Task<IActionResult> Pay(string id)
     {
-        var a = await db.Appointments.FirstOrDefaultAsync(x => x.Id == id && x.CustomerId == CustomerId);
+        var a = await db.Appointments.Include(x => x.ServicePackages).FirstOrDefaultAsync(x => x.Id == id && x.CustomerId == CustomerId);
         if (a == null) return NotFound();
 
-        if (a.Status == AppointmentStatus.PendingPayment)
+        if (a.Status != AppointmentStatus.PendingPayment)
+            return RedirectToAction(nameof(Details), new { id });
+
+        if (a.CreatedAt < DateTime.Now.AddMinutes(-BookingRules.HoldMinutes))
         {
-            a.Status = AppointmentStatus.Confirmed;
-            await db.SaveChangesAsync();
-            TempData["Success"] = "Payment simulated. Appointment confirmed.";
+            TempData["Error"] = "Your 15-minute hold was expired. Please Kindly Book Again";
+            return RedirectToAction(nameof(Menu));
         }
-        return RedirectToAction(nameof(Details), new { id });
+
+        var returnUrl = Url.Action(nameof(Details), "Booking", new { id }, Request.Scheme)!;
+        var url = await payments.CreateCheckoutAsync(a, a.ServicePackages.ServiceType,
+            User.FindFirst(ClaimTypes.Email)?.Value, returnUrl);
+        return Redirect(url);
     }
 
     // ------------------------------------------------------------ helpers

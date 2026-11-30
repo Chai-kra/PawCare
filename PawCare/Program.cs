@@ -29,12 +29,16 @@ builder.Services.AddSqlServer<Database>(
     builder.Configuration.GetConnectionString("Database")!.Replace("|DataDirectory|", dataDirectory));
 
 builder.Services.AddSingleton<IEmailService, SmtpEmailService>();
+builder.Services.AddScoped<PaymentService>();
 builder.Services.AddScoped<Helper>();
 builder.Services.AddAuthentication().AddCookie();
 builder.Services.AddHttpContextAccessor();
-builder.Services.AddSession();   // shopping cart (CartController and _Layout)
+builder.Services.AddSession();   // shopping cart (CartController and _Layout)]
+
+
 
 var app = builder.Build();
+app.EnsureDatabaseCreated();
 app.UseHttpsRedirection();
 app.UseStaticFiles();
 app.UseSession();

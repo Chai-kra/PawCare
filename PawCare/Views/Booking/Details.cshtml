@@ -42,11 +42,20 @@
 
     @if (Model.Status == AppointmentStatus.PendingPayment)
     {
-        @* TODO (Payment module): replace this dev-only form with the Stripe checkout link *@
-        <form asp-action="SimulatePayment" asp-route-id="@Model.Id" method="post">
-            <button type="submit" class="btn btn-primary">Simulate payment (dev only)</button>
-        </form>
+        if (ViewBag.JustPaid == true)
+        {
+            <div class="alert"> Payment received. Confirming your booking&hellip; </div>
+            <script>setTimeout(() => location.reload(), 3000);</script>
+        }
+        else
+        {
+            <form asp-action="Pay" asp-route-id="@Model.Id" method="post">
+                <button type="submit" class="btn-primary">Pay RM @Model.Price.ToString("0.00")</button>
+            </form>
+        }
+        
     }
+    
 
     @if (Model.CanCancel)
     {

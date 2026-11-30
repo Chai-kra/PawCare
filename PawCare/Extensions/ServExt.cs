@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Authentication.Cookies;
+﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Identity;
 using PawCare.Models;
 using PawCare.Services;
@@ -49,6 +50,6 @@ public static class ServExt
     public static void EnsureDatabaseCreated(this WebApplication app)
     {
         using var scope = app.Services.CreateScope();
-        scope.ServiceProvider.GetRequiredService<Database>().Database.EnsureCreated();
+        scope.ServiceProvider.GetRequiredService<Database>().Database.Migrate();
     }
 }

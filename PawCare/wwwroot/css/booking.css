@@ -208,7 +208,7 @@
     background: var(--c-50);
 }
 
-.bk-slot input::after checked + span {
+.bk-slot input:checked + span {
     background: var(--c-700);
     border-color: var(--c-700);
     color: #fff;
