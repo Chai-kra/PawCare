@@ -24,6 +24,8 @@ namespace PawCare.Models
         //payment
         public DbSet<Payment> Payments { get; set; }
 
+        
+
        
 
     }

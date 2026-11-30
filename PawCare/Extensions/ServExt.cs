@@ -39,6 +39,7 @@ public static class ServExt
 
     public static IServiceCollection AddPawCareServices(this IServiceCollection services)
     {
+        services.AddScoped<PaymentService>();
         services.AddSingleton<IPasswordHasher<Customer>, PasswordHasher<Customer>>();
         services.AddSingleton<IEmailService, SmtpEmailService>();
         services.AddHttpClient<IRecaptchaService, RecaptchaService>();

@@ -19,6 +19,7 @@ public class Payment
 
     [MaxLength(7)]
     public string AppointmentId { get; set; }
+    [DeleteBehavior(DeleteBehavior.Restrict)]
     public Appointment Appointments { get; set; }
 
     [MaxLength(120)]

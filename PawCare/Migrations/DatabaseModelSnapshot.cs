@@ -152,6 +152,45 @@ namespace PawCare.Migrations
                     b.ToTable("Customers");
                 });
 
+            modelBuilder.Entity("PawCare.Models.Payment", b =>
+                {
+                    b.Property<string>("Id")
+                        .HasMaxLength(7)
+                        .HasColumnType("nvarchar(7)");
+
+                    b.Property<decimal>("Amount")
+                        .HasColumnType("decimal(8,2)");
+
+                    b.Property<string>("AppointmentId")
+                        .IsRequired()
+                        .HasMaxLength(7)
+                        .HasColumnType("nvarchar(7)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("PaidAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.Property<string>("StripePaymentIntentId")
+                        .HasMaxLength(120)
+                        .HasColumnType("nvarchar(120)");
+
+                    b.Property<string>("StripeSessionId")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("nvarchar(120)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AppointmentId");
+
+                    b.ToTable("Payments");
+                });
+
             modelBuilder.Entity("PawCare.Models.Pet", b =>
                 {
                     b.Property<string>("Id")
@@ -355,6 +394,17 @@ namespace PawCare.Migrations
                     b.Navigation("ServicePackages");
 
                     b.Navigation("Staffs");
+                });
+
+            modelBuilder.Entity("PawCare.Models.Payment", b =>
+                {
+                    b.HasOne("PawCare.Models.Appointment", "Appointments")
+                        .WithMany()
+                        .HasForeignKey("AppointmentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Appointments");
                 });
 
             modelBuilder.Entity("PawCare.Models.Pet", b =>
