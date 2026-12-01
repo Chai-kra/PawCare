@@ -11,7 +11,6 @@ using Stripe;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Loads PawCare/Secret.env (Smtp__Host=... becomes Smtp:Host).
 // Loads PawCare/Secret.env (Smtp__Host=... becomes Smtp:Host)
 // Added after the default sources, so it overrides appsettings.
 builder.Configuration.AddSecretsEnv(builder.Environment.ContentRootPath);
@@ -40,6 +39,8 @@ builder.Services.AddSession();   // shopping cart (CartController and _Layout)]
 var app = builder.Build();
 app.EnsureDatabaseCreated();
 app.UseHttpsRedirection();
+
+// Can add bundling/ minimisation here
 app.UseStaticFiles();
 app.UseSession();
 app.UseAuthentication();

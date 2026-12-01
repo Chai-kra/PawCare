@@ -190,6 +190,7 @@ public class AccountController(Database db, Helper hp) : Controller
     }
 
     // POST: Account/Logout
+    // Might wanna protect this part
     [HttpPost]
     public IActionResult Logout()
     {
