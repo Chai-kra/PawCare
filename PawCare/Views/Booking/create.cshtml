@@ -62,11 +62,11 @@
                 var pkgId = "pkg_" + p.Id;
                 <label class="bk-service" for="@pkgId">
                     <input type="radio" class="package-radio" name="ServicePackageId" id="@pkgId" value="@p.Id"
-                           data-duration="@p.TimeAmount" data-price="@p.Price.ToString("0.00")"
+                           data-duration="@p.Duration" data-price="@p.Price.ToString("0.00")"
                            checked="@(Model.ServicePackageId == p.Id)" />
                     <span>
-                        <span class="bk-service-name">@p.ServiceType</span>
-                        <span class="bk-service-meta">RM @p.Price.ToString("0.00") &middot; @p.TimeAmount min</span>
+                        <span class="bk-service-name">@p.Name</span>
+                        <span class="bk-service-meta">RM @p.Price.ToString("0.00") &middot; @p.Duration min</span>
                     </span>
                 </label>
             }

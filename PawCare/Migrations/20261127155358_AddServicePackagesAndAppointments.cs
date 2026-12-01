@@ -22,7 +22,7 @@ namespace PawCare.Migrations
 
             migrationBuilder.InsertData(
                 table: "ServicePackages",
-                columns: new[] { "Id", "Price", "ServiceType", "TimeAmount" },
+                columns: new[] { "Id", "Price", "Name", "Duration" },
                 values: new object[,]
                 {
                     { "SP00001", 45.00m, "Basic Bath & Blowout", 60 },

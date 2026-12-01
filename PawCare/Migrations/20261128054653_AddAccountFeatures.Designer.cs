@@ -268,12 +268,12 @@ namespace PawCare.Migrations
                     b.Property<decimal>("Price")
                         .HasColumnType("decimal(8, 2)");
 
-                    b.Property<string>("ServiceType")
+                    b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
-                    b.Property<int>("TimeAmount")
+                    b.Property<int>("Duration")
                         .HasColumnType("int");
 
                     b.HasKey("Id");

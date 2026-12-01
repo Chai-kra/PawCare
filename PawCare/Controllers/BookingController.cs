@@ -35,7 +35,7 @@ public class BookingController : Controller
                 StartTime = a.StartTime,
                 PetName = a.Pets.Name,
                 StaffName = a.Staffs.Name,
-                ServiceType = a.ServicePackages.ServiceType,
+                Name = a.ServicePackages.Name,
                 Price = a.Price,
                 Status = a.Status
             })
@@ -87,8 +87,8 @@ public class BookingController : Controller
 
             // Check again now: the time may have been taken since the page was loaded
             var freeStaff = new List<string>();
-            if (BookingRules.IsBookableTime(start, package!.TimeAmount))
-                freeStaff = await GetFreeStaffAsync(start, package.TimeAmount, vm.StaffId, pet?.Id);
+            if (BookingRules.IsBookableTime(start, package!.Duration))
+                freeStaff = await GetFreeStaffAsync(start, package.Duration, vm.StaffId, pet?.Id);
 
             if (freeStaff.Count == 0)
             {
@@ -119,7 +119,7 @@ public class BookingController : Controller
                     StaffId = freeStaff[0],
                     ServicePackageId = package.Id,
                     StartTime = start,
-                    EndTime = start.AddMinutes(package.TimeAmount),
+                    EndTime = start.AddMinutes(package.Duration),
                     Price = package.Price,
                     Notes = string.IsNullOrWhiteSpace(vm.Notes) ? null : vm.Notes.Trim(),
                     Status = AppointmentStatus.PendingPayment,
@@ -144,7 +144,7 @@ public class BookingController : Controller
     {
         var minutes = await db.ServicePackages
             .Where(p => p.Id == servicePackageId)
-            .Select(p => p.TimeAmount)
+            .Select(p => p.Duration)
             .FirstOrDefaultAsync();
 
         var name = (petName ?? "").Trim();
@@ -178,8 +178,8 @@ public class BookingController : Controller
                 EndTime = a.EndTime,
                 PetName = a.Pets.Name,
                 StaffName = a.Staffs.Name,
-                ServiceType = a.ServicePackages.ServiceType,
-                TimeAmount = a.ServicePackages.TimeAmount,
+                Name = a.ServicePackages.Name,
+                Duration = a.ServicePackages.Duration,
                 Price = a.Price,
                 Status = a.Status,
                 Notes = a.Notes,
@@ -257,7 +257,7 @@ public class BookingController : Controller
         }
 
         var returnUrl = Url.Action(nameof(Details), "Booking", new { id }, Request.Scheme)!;
-        var url = await payments.CreateCheckoutAsync(a, a.ServicePackages.ServiceType,
+        var url = await payments.CreateCheckoutAsync(a, a.ServicePackages.Name,
             User.FindFirst(ClaimTypes.Email)?.Value, returnUrl);
         return Redirect(url);
     }
@@ -286,7 +286,7 @@ public class BookingController : Controller
             .ToListAsync();
 
         vm.Packages = await db.ServicePackages.OrderBy(p => p.Id)
-            .Select(p => new PackageOptionVM { Id = p.Id, ServiceType = p.ServiceType, Price = p.Price, TimeAmount = p.TimeAmount })
+            .Select(p => new PackageOptionVM { Id = p.Id, Name = p.Name, Price = p.Price, Duration = p.Duration })
             .ToListAsync();
     }
 

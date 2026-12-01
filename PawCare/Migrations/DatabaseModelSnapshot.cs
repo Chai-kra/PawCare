@@ -262,7 +262,7 @@ namespace PawCare.Migrations
                     b.ToTable("Products");
                 });
 
-            modelBuilder.Entity("PawCare.Models.Service", b =>
+            modelBuilder.Entity("PawCare.Models.ServicePackage", b =>
                 {
                     b.Property<string>("Id")
                         .HasMaxLength(7)
@@ -286,33 +286,11 @@ namespace PawCare.Migrations
                         .HasColumnType("nvarchar(100)");
 
                     b.Property<decimal>("Price")
-                        .HasColumnType("decimal(18,2)");
+                        .HasColumnType("decimal(8, 2)");
 
                     b.HasKey("Id");
 
                     b.HasIndex("CategoryId");
-
-                    b.ToTable("Services");
-                });
-
-            modelBuilder.Entity("PawCare.Models.ServicePackage", b =>
-                {
-                    b.Property<string>("Id")
-                        .HasMaxLength(7)
-                        .HasColumnType("nvarchar(7)");
-
-                    b.Property<decimal>("Price")
-                        .HasColumnType("decimal(8, 2)");
-
-                    b.Property<string>("ServiceType")
-                        .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)");
-
-                    b.Property<int>("TimeAmount")
-                        .HasColumnType("int");
-
-                    b.HasKey("Id");
 
                     b.ToTable("ServicePackages");
                 });
@@ -429,10 +407,10 @@ namespace PawCare.Migrations
                     b.Navigation("Category");
                 });
 
-            modelBuilder.Entity("PawCare.Models.Service", b =>
+            modelBuilder.Entity("PawCare.Models.ServicePackage", b =>
                 {
                     b.HasOne("PawCare.Models.Category", "Category")
-                        .WithMany()
+                        .WithMany("ServicePackages")
                         .HasForeignKey("CategoryId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
@@ -443,6 +421,8 @@ namespace PawCare.Migrations
             modelBuilder.Entity("PawCare.Models.Category", b =>
                 {
                     b.Navigation("Products");
+
+                    b.Navigation("ServicePackages");
                 });
 
             modelBuilder.Entity("PawCare.Models.Customer", b =>

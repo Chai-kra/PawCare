@@ -56,9 +56,9 @@ namespace PawCare.Migrations
                 columns: table => new
                 {
                     Id = table.Column<string>(type: "nvarchar(7)", maxLength: 7, nullable: false),
-                    ServiceType = table.Column<string>(type: "nvarchar(100)", maxLength: 100, nullable: false),
+                    Name = table.Column<string>(type: "nvarchar(100)", maxLength: 100, nullable: false),
                     Price = table.Column<decimal>(type: "decimal(8,2)", nullable: false),
-                    TimeAmount = table.Column<int>(type: "int", nullable: false)
+                    Duration = table.Column<int>(type: "int", nullable: false)
                 },
                 constraints: table =>
                 {

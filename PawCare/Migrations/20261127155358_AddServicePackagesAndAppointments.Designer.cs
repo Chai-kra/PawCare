@@ -257,12 +257,12 @@ namespace PawCare.Migrations
                     b.Property<decimal>("Price")
                         .HasColumnType("decimal(8, 2)");
 
-                    b.Property<string>("ServiceType")
+                    b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
-                    b.Property<int>("TimeAmount")
+                    b.Property<int>("Duration")
                         .HasColumnType("int");
 
                     b.HasKey("Id");
@@ -274,22 +274,22 @@ namespace PawCare.Migrations
                         {
                             Id = "SP00001",
                             Price = 45.00m,
-                            ServiceType = "Basic Bath & Blowout",
-                            TimeAmount = 60
+                            Name = "Basic Bath & Blowout",
+                            Duration = 60
                         },
                         new
                         {
                             Id = "SP00002",
                             Price = 85.00m,
-                            ServiceType = "Full Grooming & Trim",
-                            TimeAmount = 90
+                            Name = "Full Grooming & Trim",
+                            Duration = 90
                         },
                         new
                         {
                             Id = "SP00003",
                             Price = 65.00m,
-                            ServiceType = "Spa & Nail Care",
-                            TimeAmount = 60
+                            Name = "Spa & Nail Care",
+                            Duration = 60
                         });
                 });
 

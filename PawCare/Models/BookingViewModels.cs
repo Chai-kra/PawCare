@@ -24,9 +24,9 @@ public class BookingDateAttribute : ValidationAttribute
 public class PackageOptionVM
 {
     public string Id { get; set; }
-    public string ServiceType { get; set; }
+    public string Name { get; set; }
     public decimal Price { get; set; }
-    public int TimeAmount { get; set; }
+    public int Duration { get; set; }
 }
 
 public class BookingVM
@@ -79,7 +79,7 @@ public class AppointmentListVM // cancelling bookings, viewing upcoming/past app
     public DateTime StartTime { get; set; }
     public string PetName { get; set; }
     public string StaffName { get; set; }
-    public string ServiceType { get; set; }
+    public string Name { get; set; }
     public decimal Price { get; set; }
     public AppointmentStatus Status { get; set; }
     public bool CanCancel { get; set; }
@@ -92,8 +92,8 @@ public class AppointmentDetailVM
     public DateTime EndTime { get; set; }
     public string PetName { get; set; }
     public string StaffName { get; set; }
-    public string ServiceType { get; set; }
-    public int TimeAmount { get; set; }
+    public string Name { get; set; }
+    public int Duration { get; set; }
     public decimal Price { get; set; }
     public AppointmentStatus Status { get; set; }
     public string? Notes { get; set; }

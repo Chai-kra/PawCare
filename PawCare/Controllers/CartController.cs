@@ -18,7 +18,7 @@ public class CartController(Database db) : Controller
         foreach (var line in lines)
         {
             var product = db.Products.Find(line.Id);
-            var service = product == null ? db.Services.Find(line.Id) : null;
+            var service = product == null ? db.ServicePackages.Find(line.Id) : null;
 
             if (product != null)
             {
@@ -57,7 +57,7 @@ public class CartController(Database db) : Controller
     {
         // server side check: the id must exist in Products or Services
         var product = db.Products.Find(id);
-        var service = product == null ? db.Services.Find(id) : null;
+        var service = product == null ? db.ServicePackages.Find(id) : null;
 
         if (product == null && service == null)
         {
@@ -170,7 +170,7 @@ public class CartController(Database db) : Controller
             var bits = part.Split(':');
             if (bits.Length != 2) continue;
             if (!int.TryParse(bits[1], out var qty) || qty < 1) continue;
-            if (!db.Products.Any(p => p.Id == bits[0]) && !db.Services.Any(s => s.Id == bits[0]))
+            if (!db.Products.Any(p => p.Id == bits[0]) && !db.ServicePackages.Any(s => s.Id == bits[0]))
                 continue;                      // id no longer exists, drop it
             list.Add(new CartLine { Id = bits[0], Qty = qty });
         }

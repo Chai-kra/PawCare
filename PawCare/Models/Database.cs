@@ -12,7 +12,6 @@ namespace PawCare.Models
         public DbSet<Staff> Staff { get; set; }
 
         //Booking module
-        public DbSet<Service> Services { get; set; }
         public DbSet<Appointment> Appointments { get; set; }
         public DbSet<ServicePackage> ServicePackages { get; set; }
 
@@ -120,21 +119,7 @@ namespace PawCare.Models
         [Required, MaxLength(100)]
         public String Name { get; set; }
         public List<Product> Products { get; set; } = [];
-    }
-
-    public class Service
-    {
-        [MaxLength(7)]
-        public String Id { get; set; }
-        [Required, MaxLength(100)]
-        public String Name { get; set; }
-        [MaxLength(200)]
-        public String Description { get; set; }
-        public decimal Price { get; set; }
-        public int Duration { get; set; }
-        [Required, MaxLength(4)]
-        public string CategoryId { get; set; }
-        public Category Category { get; set; }
+        public List<ServicePackage> ServicePackages { get; set; } = [];
     }
 
     public class Product

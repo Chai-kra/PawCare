@@ -12,7 +12,7 @@ public class HomeController(Database db) : Controller
     public IActionResult Services(string? name)
     {
         name = name?.Trim() ?? "";
-        var services = db.Services
+        var services = db.ServicePackages
             .Include(s => s.Category)
             .Where(s => s.Name.Contains(name))
             .OrderBy(s => s.CategoryId)
