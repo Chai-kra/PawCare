@@ -16,4 +16,11 @@ public class PetVM
 
     [Required, MaxLength(50)]
     public string Breed { get; set; }
+
+    // New photos (the file input is multi-select)
+    [Display(Name = "Photos")]
+    public List<IFormFile> Photos { get; set; } = [];
+
+    // Edit page only: ids of existing photos the customer ticked "remove" on
+    public List<int> RemovePhotoIds { get; set; } = [];
 }

@@ -6,7 +6,7 @@
     <link rel="stylesheet" href="/css/booking.css" asp-append-version="true" />
 }
 
-<form asp-action="Create" asp-route-returnUrl="@(ViewBag.ReturnUrl as string)" method="post" class="bk-paper">
+<form asp-action="Create" asp-route-returnUrl="@(ViewBag.ReturnUrl as string)" method="post" enctype="multipart/form-data" class="bk-paper">
     <div asp-validation-summary="ModelOnly" class="alert alert-error"></div>
 
     <div class="form-group">
@@ -33,8 +33,21 @@
         <span asp-validation-for="Breed" class="error-message"></span>
     </div>
 
+    <div class="form-group">
+        <label asp-for="Photos"></label>
+        <input asp-for="Photos" type="file" multiple accept="image/jpeg,image/png" />
+        <p class="hint">Optional. Up to 5 JPG or PNG photos, 1MB each. Hold Ctrl or Shift to select several.</p>
+        <span asp-validation-for="Photos" class="error-message"></span>
+        <span id="photoClientError" class="error-message"></span>
+        <div id="photoPreview" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px"></div>
+    </div>
+
     <div class="bk-actions">
         <button type="submit" class="btn btn-primary">Save</button>
         <a asp-action="Index" class="btn btn-outline">Cancel</a>
     </div>
 </form>
+
+@section foot {
+    <partial name="_PhotoPicker" />
+}

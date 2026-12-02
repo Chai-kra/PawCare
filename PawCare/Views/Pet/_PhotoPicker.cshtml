@@ -1,0 +1,30 @@
+﻿<script>
+        $('#Photos').on('change', function () {
+        var err = $('#photoClientError').text('');
+        var box = $('#photoPreview').empty();
+        var files = Array.from(this.files);
+
+        if (files.length > 5) {
+            err.text('You can select at most 5 photos.');
+            this.value = '';
+            return;
+        }
+        for (var i = 0; i < files.length; i++) {
+            if (files[i].size > 1048576) {
+                err.text(files[i].name + ' is larger than 1MB.');
+                this.value = '';
+                box.empty();
+                return;
+            }
+        }
+        files.forEach(function (f) {
+            if (!f.type.startsWith('image/')) return;
+            var img = document.createElement('img');
+            img.width = 80; img.height = 80;
+            img.style.cssText = 'object-fit:cover;border-radius:8px;border:1px solid #d3eef2';
+            img.onload = function () { URL.revokeObjectURL(img.src); };
+            img.src = URL.createObjectURL(f);
+            box.append(img);
+        });
+    });
+</script>   

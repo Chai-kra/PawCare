@@ -1,12 +1,14 @@
-﻿@model PawCare.ViewModels.PetVM
+﻿@using PawCare.Models
+@model PawCare.ViewModels.PetVM
 @{
     ViewBag.Title = "Edit pet";
+    var photos = ViewBag.Photos as List<PetPhoto> ?? [];
 }
 @section head {
     <link rel="stylesheet" href="/css/booking.css" asp-append-version="true" />
 }
 
-<form asp-action="Edit" method="post" class="bk-paper">
+<form asp-action="Edit" method="post" enctype="multipart/form-data" class="bk-paper">
     <input type="hidden" asp-for="Id" />
     <div asp-validation-summary="ModelOnly" class="alert alert-error"></div>
 
@@ -34,8 +36,38 @@
         <span asp-validation-for="Breed" class="error-message"></span>
     </div>
 
+    @if (photos.Any())
+    {
+        <div class="form-group">
+            <label>Current photos</label>
+            <div style="display:flex;flex-wrap:wrap;gap:12px">
+                @foreach (var ph in photos)
+                {
+                    <label style="display:block;text-align:center;font-weight:400">
+                        <img src="/pets/@ph.FileName" alt="Pet photo" width="100" height="100"
+                             style="display:block;object-fit:cover;border-radius:8px;border:1px solid var(--line)" />
+                        <input type="checkbox" name="RemovePhotoIds" value="@ph.Id" /> Remove
+                    </label>
+                }
+            </div>
+        </div>
+    }
+
+    <div class="form-group">
+        <label asp-for="Photos">Add photos</label>
+        <input asp-for="Photos" type="file" multiple accept="image/jpeg,image/png" />
+        <p class="hint">Up to 5 photos in total, JPG or PNG, 1MB each.</p>
+        <span asp-validation-for="Photos" class="error-message"></span>
+        <span id="photoClientError" class="error-message"></span>
+        <div id="photoPreview" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px"></div>
+    </div>
+
     <div class="bk-actions">
         <button type="submit" class="btn btn-primary">Save</button>
         <a asp-action="Index" class="btn btn-outline">Cancel</a>
     </div>
 </form>
+
+@section foot {
+    <partial name="_PhotoPicker" />
+}
