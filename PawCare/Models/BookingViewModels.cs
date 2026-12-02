@@ -100,3 +100,19 @@ public class CancelVM
     public string PetName { get; set; } = "";
     public DateTime StartTime { get; set; }
 }
+
+public class ReceiptVM
+{
+    public string ReceiptNo { get; set; } = "";
+    public string AppointmentId { get; set; } = "";
+    public string CustomerName { get; set; } = "";
+    public string CustomerEmail { get; set; } = "";
+    public string PetName { get; set; } = "";
+    public string StaffName { get; set; } = "";
+    public string Name { get; set; } = "";
+    public int Duration { get; set; }
+    public DateTime StartTime { get; set; }
+    public DateTime EndTime { get; set; }
+    public decimal Amount { get; set; }
+    public DateTime PaidAt { get; set; }
+}

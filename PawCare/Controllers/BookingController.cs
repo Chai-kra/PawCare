@@ -1,9 +1,11 @@
 ﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
 using PawCare.Models;
 using PawCare.Services;
+using Stripe;
 using System.Security.Claims;
 
 namespace PawCare.Controllers;
@@ -179,6 +181,33 @@ public class BookingController : Controller
         return View(vm);
     }
 
+    // ------------------------------------------------------------ Cancel
+    public async Task<IActionResult> Receipt(string id)
+    {
+        var vm = await db.Payments
+            .Where(p => p.AppointmentId == id
+                     && p.Status == PaymentStatus.Paid
+                     && p.Appointments.CustomerId == CustomerId)
+            .Select(p => new ReceiptVM
+            {
+                ReceiptNo = p.Id,
+                AppointmentId = p.AppointmentId,
+                CustomerName = p.Appointments.Customers.Name,
+                CustomerEmail = p.Appointments.Customers.Email,
+                PetName = p.Appointments.Pets.Name,
+                StaffName = p.Appointments.Staffs.Name,
+                Name = p.Appointments.ServicePackages.Name,
+                Duration = p.Appointments.ServicePackages.Duration,
+                StartTime = p.Appointments.StartTime,
+                EndTime = p.Appointments.EndTime,
+                Amount = p.Amount,
+                PaidAt = p.PaidAt ?? p.CreatedAt
+            })
+            .FirstOrDefaultAsync();
+
+        return vm == null ? NotFound() : View(vm);
+    }
+
     // ------------------------------------------------------------ Cancel (with reason)
     [HttpGet]
     public async Task<IActionResult> Cancel(string id)
@@ -293,4 +322,6 @@ public class BookingController : Controller
 
         return await staff.Select(s => s.Id).ToListAsync();
     }
+
+    
 }
