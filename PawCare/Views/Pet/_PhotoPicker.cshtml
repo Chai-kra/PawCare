@@ -1,23 +1,24 @@
 ﻿<script>
-        $('#Photos').on('change', function () {
+    // Client-side preview and size check only; the server validates everything again.
+     $('#Photos').on('change', function () {
         var err = $('#photoClientError').text('');
         var box = $('#photoPreview').empty();
-        var files = Array.from(this.files);
+            var files = Array.from(this.files);
 
-        if (files.length > 5) {
+         if (files.length > 5) {
             err.text('You can select at most 5 photos.');
             this.value = '';
             return;
         }
-        for (var i = 0; i < files.length; i++) {
-            if (files[i].size > 1048576) {
+         for (var i = 0; i < files.length; i++) {
+             if (files[i].size > 1048576) {
                 err.text(files[i].name + ' is larger than 1MB.');
                 this.value = '';
                 box.empty();
                 return;
             }
         }
-        files.forEach(function (f) {
+         files.forEach(function (f) {
             if (!f.type.startsWith('image/')) return;
             var img = document.createElement('img');
             img.width = 80; img.height = 80;
@@ -26,5 +27,5 @@
             img.src = URL.createObjectURL(f);
             box.append(img);
         });
-    });
-</script>   
+        });
+</script>

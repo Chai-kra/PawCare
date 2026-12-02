@@ -45,7 +45,7 @@ public class PetController(Database db, Helper hp) : Controller
 
         if (ModelState.IsValid)
         {
-            var pet = new Pet
+            db.Pets.Add(new Pet
             {
                 Id = await NextPetIdAsync(),
                 Name = vm.Name.Trim(),
@@ -54,8 +54,7 @@ public class PetController(Database db, Helper hp) : Controller
                 Breed = vm.Breed.Trim(),
                 CustomerId = CustomerId,
                 Photos = saved.Select(f => new PetPhoto { FileName = f }).ToList()
-            };
-            db.Pets.Add(pet);
+            });
 
             try
             {

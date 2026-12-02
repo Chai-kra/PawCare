@@ -1,55 +1,70 @@
-﻿using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
-using Microsoft.AspNetCore.Identity;
-using PawCare.Models;
 using PawCare.Services;
+using Stripe;
 
 namespace PawCare.Extensions;
 
 public static class ServExt
 {
-    public static IServiceCollection AddPawCareDatabase(
-        this IServiceCollection services, IConfiguration config, IWebHostEnvironment env)
+    public static IServiceCollection AddPawCare(this IServiceCollection services, IConfiguration config, IWebHostEnvironment env)
     {
+        StripeConfiguration.ApiKey = config["Stripe:SecretKey"];
+
+        // LocalDB file inside App_Data (connection string is in appsettings.json)
         var dir = Path.Combine(env.ContentRootPath, "App_Data");
         Directory.CreateDirectory(dir);
+        services.AddSqlServer<Database>(config.GetConnectionString("Database")!.Replace("|DataDirectory|", dir));
 
-        var cs = config.GetConnectionString("Database")
-            ?? throw new InvalidOperationException("Connection string 'Database' not found.");
+        // Validate anti-forgery tokens on every POST.
+        services.AddControllersWithViews(o => o.Filters.Add(new AutoValidateAntiforgeryTokenAttribute()));
 
-        return services.AddSqlServer<Database>(cs.Replace("|DataDirectory|", dir));
-    }
+        services.AddAuthentication().AddCookie(o => o.Events.OnRedirectToLogin = RedirectToLogin);
 
-    public static IServiceCollection AddPawCareAuth(this IServiceCollection services)
-    {
-        services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
-            .AddCookie(o =>
-            {
-                o.Cookie.Name = "PawCare.Auth";
-                o.Cookie.HttpOnly = true;
-                o.Cookie.SameSite = SameSiteMode.Lax;
-                o.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest; // Always when HTTPS-only
-                o.LoginPath = "/Account/Login";
-                o.AccessDeniedPath = "/Account/AccessDenied";
-                o.ExpireTimeSpan = TimeSpan.FromMinutes(30);
-                o.SlidingExpiration = true;
-            });
-
-        return services.AddAuthorization();
-    }
-
-    public static IServiceCollection AddPawCareServices(this IServiceCollection services)
-    {
+        services.AddHttpContextAccessor();
+        services.AddSession();   // shopping cart
+        services.AddScoped<Helper>();
         services.AddScoped<PaymentService>();
-        services.AddSingleton<IPasswordHasher<Customer>, PasswordHasher<Customer>>();
         services.AddSingleton<IEmailService, SmtpEmailService>();
-        services.AddHttpClient<IRecaptchaService, RecaptchaService>();
         return services;
     }
 
-    public static void EnsureDatabaseCreated(this WebApplication app)
+    public static WebApplication UsePawCare(this WebApplication app)
     {
-        using var scope = app.Services.CreateScope();
-        scope.ServiceProvider.GetRequiredService<Database>().Database.Migrate();
+        using (var scope = app.Services.CreateScope())
+            scope.ServiceProvider.GetRequiredService<Database>().Database.Migrate();
+
+        app.UseHttpsRedirection();
+        app.UseStaticFiles();
+        app.UseSession();
+        app.UseAuthentication();
+        app.UseAuthorization();
+        app.MapDefaultControllerRoute();
+        return app;
+    }
+
+    // Signed-out visitors hitting a protected page go to login with returnUrl.
+    private static Task RedirectToLogin(RedirectContext<CookieAuthenticationOptions> ctx)
+    {
+        // Ajax calls (e.g. booking time slots) get a plain 401 instead of a login page.
+        if (ctx.Request.Headers["X-Requested-With"] == "XMLHttpRequest")
+        {
+            ctx.Response.StatusCode = 401;
+            return Task.CompletedTask;
+        }
+
+        var back = ctx.Request.PathBase + ctx.Request.Path + ctx.Request.QueryString;
+
+        // A POST cannot be replayed after login, so go back to the page they came from.
+        if (!HttpMethods.IsGet(ctx.Request.Method))
+        {
+            back = "/";
+            if (Uri.TryCreate(ctx.Request.Headers.Referer.ToString(), UriKind.Absolute, out var r)
+                && r.Host == ctx.Request.Host.Host)
+                back = r.PathAndQuery;
+        }
+
+        ctx.Response.Redirect(ctx.Options.LoginPath + "?returnUrl=" + Uri.EscapeDataString(back));
+        return Task.CompletedTask;
     }
 }

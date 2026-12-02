@@ -3,7 +3,7 @@ namespace PawCare.ViewModels;
 
 public class PetVM
 {
-    public string Id { get; set; }
+    public string? Id { get; set; }
 
     [Required, MaxLength(100)]
     public string Name { get; set; }
@@ -21,6 +21,6 @@ public class PetVM
     [Display(Name = "Photos")]
     public List<IFormFile> Photos { get; set; } = [];
 
-    // Edit page only: ids of existing photos the customer ticked "remove" on
+    // Edit page only: ids of existing photos ticked "remove"
     public List<int> RemovePhotoIds { get; set; } = [];
 }
