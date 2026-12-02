@@ -176,6 +176,7 @@ public class CartController(Database db) : Controller
         }
         return list;
     }
+
     private void SaveCart(List<CartLine> lines)
     {
         var text = string.Join(",", lines.Select(l => $"{l.Id}:{l.Qty}"));

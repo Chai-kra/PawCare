@@ -20,10 +20,9 @@
         </p>
     </section>
 
-    @* INSERT (pet managing): filter queries by User.CustomerId() *@
-    <section class="panel panel-placeholder">
+    <section class="panel">
         <h2>My pets</h2>
-        <p>Your pet profiles will appear here.</p>
+        <p><a asp-controller="Pet" asp-action="Index">Manage my pets</a></p>
     </section>
 
     <section class="panel">
@@ -31,7 +30,6 @@
         <p><a asp-controller="Booking" asp-action="Menu">View my appointments</a></p>
     </section>
 
-    @* INSERT (loyalty points): award points server-side only *@
     <section class="panel panel-placeholder">
         <h2>Loyalty points</h2>
         <p>Points you earn from visits will appear here.</p>

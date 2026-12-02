@@ -33,21 +33,9 @@ public class BookingVM
 {
     // Buddy (pet) details. An existing pet of this customer with the same name is reused,
     // otherwise a new Pet row is created when the booking is saved.
-    [Required(ErrorMessage = "Please enter your buddy's name.")]
-    [MaxLength(100, ErrorMessage = "Name cannot exceed 100 characters.")]
-    [Display(Name = "Your buddy's name")]
-    public string? PetName { get; set; }
-
-    [Required(ErrorMessage = "Please choose dog or cat.")]
-    public string? PetType { get; set; }        // "Dog" or "Cat"
-
-    [Required(ErrorMessage = "Please choose male or female.")]
-    public string? PetGender { get; set; }      // "Male" or "Female"
-
-    [Required(ErrorMessage = "Please enter the breed.")]
-    [MaxLength(50, ErrorMessage = "Breed cannot exceed 50 characters.")]
-    [Display(Name = "Breed")]
-    public string? PetBreed { get; set; }
+    [Required(ErrorMessage = "Please choose your buddy.")]
+    [Display(Name = "Your buddy")]
+    public string? PetId { get; set; }
 
     [Required(ErrorMessage = "Please select a service package.")]
     [Display(Name = "Service package")]

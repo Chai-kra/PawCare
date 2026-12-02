@@ -1,0 +1,41 @@
+﻿@model PawCare.ViewModels.PetVM
+@{
+    ViewBag.Title = "Edit pet";
+}
+@section head {
+    <link rel="stylesheet" href="/css/booking.css" asp-append-version="true" />
+}
+
+<form asp-action="Edit" method="post" class="bk-paper">
+    <input type="hidden" asp-for="Id" />
+    <div asp-validation-summary="ModelOnly" class="alert alert-error"></div>
+
+    <div class="form-group">
+        <label asp-for="Name"></label>
+        <input asp-for="Name" class="bk-input" autocomplete="off" />
+        <span asp-validation-for="Name" class="error-message"></span>
+    </div>
+
+    <div class="form-group">
+        <label asp-for="Type"></label>
+        @Html.DropDownList("Type", (SelectList)ViewBag.TypeList, "-- Select --", new { @class = "bk-input" })
+        <span asp-validation-for="Type" class="error-message"></span>
+    </div>
+
+    <div class="form-group">
+        <label asp-for="Gender"></label>
+        @Html.DropDownList("Gender", (SelectList)ViewBag.GenderList, "-- Select --", new { @class = "bk-input" })
+        <span asp-validation-for="Gender" class="error-message"></span>
+    </div>
+
+    <div class="form-group">
+        <label asp-for="Breed"></label>
+        <input asp-for="Breed" class="bk-input" autocomplete="off" />
+        <span asp-validation-for="Breed" class="error-message"></span>
+    </div>
+
+    <div class="bk-actions">
+        <button type="submit" class="btn btn-primary">Save</button>
+        <a asp-action="Index" class="btn btn-outline">Cancel</a>
+    </div>
+</form>

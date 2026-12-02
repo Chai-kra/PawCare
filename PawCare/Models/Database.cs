@@ -9,6 +9,7 @@ namespace PawCare.Models
     {
         public DbSet<Customer> Customers { get; set; }
         public DbSet<Pet> Pets { get; set; }
+        public DbSet<PetPhoto> PetPhotos { get; set; }
         public DbSet<Staff> Staff { get; set; }
 
         //Booking module
@@ -22,11 +23,6 @@ namespace PawCare.Models
 
         //payment
         public DbSet<Payment> Payments { get; set; }
-
-        
-
-       
-
     }
 
     [Index(nameof(Email), IsUnique = true)]
@@ -84,10 +80,21 @@ namespace PawCare.Models
         public string CustomerId { get; set; }
 
         public Customer Customer { get; set; }
+
+        public List<PetPhoto> Photos { get; set; } = [];
     }
 
     // Login looks staff up by email, so it must be unique.
     // IDs must start with IdPrefix.Staff ('S'), e.g. S000001.
+        public int Id { get; set; }
+        [Required, MaxLength(100)]
+        public string FileName { get; set; }
+
+        [Required, MaxLength(7)]
+        public string PetId { get; set; }
+        public Pet Pet { get; set; }
+    }
+
     [Index(nameof(Email), IsUnique = true)]
     public class Staff
     {

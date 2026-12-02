@@ -1,0 +1,42 @@
+﻿@model List<Pet>
+@{
+    ViewBag.Title = "My Pets";
+}
+@section head {
+    <link rel="stylesheet" href="/css/booking.css" asp-append-version="true" />
+}
+
+<p><a asp-action="Create" class="btn btn-primary">Add a pet</a></p>
+
+@if (!Model.Any())
+{
+    <p class="hint">You have not added any pets yet.</p>
+}
+else
+{
+    <div class="bk-table-wrap">
+        <table class="bk-table">
+            <thead>
+                <tr><th>Name</th><th>Type</th><th>Gender</th><th>Breed</th><th></th></tr>
+            </thead>
+            <tbody>
+                @foreach (var p in Model)
+                {
+                    <tr>
+                        <td>@p.Name</td>
+                        <td>@p.Type</td>
+                        <td>@p.Gender</td>
+                        <td>@p.Breed</td>
+                        <td class="bk-row-actions">
+                            <a asp-action="Edit" asp-route-id="@p.Id">Edit</a>
+                            <form asp-action="Delete" asp-route-id="@p.Id" method="post" style="display:inline"
+                                  onsubmit="return confirm('Delete @p.Name?');">
+                                <button type="submit" class="bk-link-danger" style="background:none;border:0;cursor:pointer;font:inherit">Delete</button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}

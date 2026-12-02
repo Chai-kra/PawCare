@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Mvc.Rendering;
 using SixLabors.ImageSharp;
 using SixLabors.ImageSharp.Formats.Jpeg;
 using SixLabors.ImageSharp.Formats.Png;
@@ -17,13 +18,8 @@ namespace PawCare;
 
 public class Helper(IHttpContextAccessor ct, IConfiguration cfg, IWebHostEnvironment en)
 {
-    // ------------------------------------------------------------------------
-    // Security Helper Functions
-    // ------------------------------------------------------------------------
-
     private readonly PasswordHasher<object> ph = new();
 
-    // Verified when no real hash exists, so "unknown account" costs the same time as "wrong password".
     private static readonly string DummyHash =
         new PasswordHasher<object>().HashPassword(0, "timing-equaliser-not-a-real-password");
 
@@ -44,9 +40,6 @@ public class Helper(IHttpContextAccessor ct, IConfiguration cfg, IWebHostEnviron
                 == PasswordVerificationResult.Success;
     }
 
-    // NameIdentifier = account id (customer "C…", staff "S…")
-    // Name           = display name (shown in the header)
-    // Role           = Customer, Staff or Admin
     public void SignIn(string id, string name, string email, string role, bool rememberMe)
     {
         List<Claim> claims = [
@@ -66,8 +59,6 @@ public class Helper(IHttpContextAccessor ct, IConfiguration cfg, IWebHostEnviron
         ct.HttpContext!.SignInAsync(principal, properties);
     }
 
-    // Re-issues the cookie with fresh claims (e.g. after the display name changes),
-    // keeping the user's existing "remember me" choice.
     public void RefreshSignIn(string id, string name, string email, string role)
     {
         var current = ct.HttpContext!.AuthenticateAsync().GetAwaiter().GetResult();
@@ -79,7 +70,6 @@ public class Helper(IHttpContextAccessor ct, IConfiguration cfg, IWebHostEnviron
         ct.HttpContext!.SignOutAsync();
     }
 
-    // Random token for email links. Only its hash is stored in the database.
     public string RandomToken()
     {
         return Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
@@ -90,8 +80,6 @@ public class Helper(IHttpContextAccessor ct, IConfiguration cfg, IWebHostEnviron
         return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(token)));
     }
 
-    // True if a stored token hash matches the token from the link and has not expired.
-    // Used for both email verification and password reset.
     public bool IsTokenValid(string? storedHash, DateTime? expires, string? token)
     {
         if (string.IsNullOrEmpty(storedHash) || string.IsNullOrEmpty(token)) return false;
@@ -102,8 +90,6 @@ public class Helper(IHttpContextAccessor ct, IConfiguration cfg, IWebHostEnviron
             Encoding.UTF8.GetBytes(HashToken(token)));
     }
 
-    // Absolute URL for emailed links. If App:BaseUrl is set (production) the host is fixed,
-    // so a forged Host header cannot point a reset link at another site.
     public string PublicUrl(string path)
     {
         var baseUrl = cfg["App:BaseUrl"];
@@ -114,12 +100,6 @@ public class Helper(IHttpContextAccessor ct, IConfiguration cfg, IWebHostEnviron
         return $"{req.Scheme}://{req.Host}{path}";
     }
 
-    // ------------------------------------------------------------------------
-    // Phone
-    // ------------------------------------------------------------------------
-
-    // Empty input is valid and gives null. Otherwise: optional leading +, 8-14 digits
-    // (spaces and hyphens are removed). At most 15 chars, which fits Customer.Phone.
     public bool TryNormalizePhone(string? input, out string? phone)
     {
         phone = null;
@@ -132,19 +112,16 @@ public class Helper(IHttpContextAccessor ct, IConfiguration cfg, IWebHostEnviron
         return true;
     }
 
-    // ------------------------------------------------------------------------
-    // Photo Upload (ImageSharp)
-    // ------------------------------------------------------------------------
+    public SelectList GetPetTypeList() => new SelectList(new[] { "Dog", "Cat" });
+
+    public SelectList GetPetGenderList() => new SelectList(new[] { "Male", "Female" });
 
     private const long MaxPhotoBytes = 1 * 1024 * 1024;
-    private const long MaxPhotoPixels = 25_000_000;   // guards against huge-dimension images that are small on disk
+    private const long MaxPhotoPixels = 25_000_000;
 
     private static readonly Regex PhotoType = new(@"^image\/(jpeg|png)$", RegexOptions.IgnoreCase);
     private static readonly Regex PhotoName = new(@"^.+\.(jpeg|jpg|png)$", RegexOptions.IgnoreCase);
 
-    // Returns "" if the upload is acceptable, otherwise an error message.
-    // Cheap checks first (type, extension, size), then the file header is actually parsed,
-    // because content type and extension are supplied by the client and can lie.
     public string ValidatePhoto(IFormFile f)
     {
         if (!PhotoType.IsMatch(f.ContentType) || !PhotoName.IsMatch(f.FileName))
@@ -156,7 +133,7 @@ public class Helper(IHttpContextAccessor ct, IConfiguration cfg, IWebHostEnviron
         try
         {
             using var stream = f.OpenReadStream();
-            var info = SixLabors.ImageSharp.Image.Identify(stream);   // reads the header only; throws if unreadable
+            var info = SixLabors.ImageSharp.Image.Identify(stream);
 
             var format = info.Metadata.DecodedImageFormat;
             if (format != JpegFormat.Instance && format != PngFormat.Instance)
@@ -167,16 +144,12 @@ public class Helper(IHttpContextAccessor ct, IConfiguration cfg, IWebHostEnviron
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            // Untrusted input: any decoder failure means "reject".
             return "That file is not a valid JPG or PNG photo.";
         }
 
         return "";
     }
 
-    // Call ValidatePhoto first. Saves a 200x200 cropped JPG under a GUID name and returns true.
-    // Metadata (EXIF/GPS etc.) is stripped, and EXIF rotation is applied first so phone photos stay upright.
-    // Returns false (and leaves no file behind) if the image cannot be processed.
     public bool TrySavePhoto(IFormFile f, string folder, out string file)
     {
         file = "";
@@ -194,7 +167,7 @@ public class Helper(IHttpContextAccessor ct, IConfiguration cfg, IWebHostEnviron
             img.Mutate(x => x
                 .AutoOrient()
                 .Resize(new ResizeOptions { Size = new Size(200, 200), Mode = ResizeMode.Crop })
-                .BackgroundColor(Color.White));   // PNG transparency would turn black in a JPG
+                .BackgroundColor(Color.White));
 
             img.Metadata.ExifProfile = null;
             img.Metadata.IccProfile = null;
@@ -217,14 +190,10 @@ public class Helper(IHttpContextAccessor ct, IConfiguration cfg, IWebHostEnviron
     {
         if (string.IsNullOrEmpty(file)) return;
 
-        file = Path.GetFileName(file);   // never allow path segments
+        file = Path.GetFileName(file);
         var path = Path.Combine(en.WebRootPath, folder, file);
         if (File.Exists(path)) File.Delete(path);
     }
-
-    // ------------------------------------------------------------------------
-    // Email (prints to the console when Smtp:Host is not configured)
-    // ------------------------------------------------------------------------
 
     public void SendEmail(string to, string subject, string body)
     {
@@ -249,10 +218,6 @@ public class Helper(IHttpContextAccessor ct, IConfiguration cfg, IWebHostEnviron
         var from = cfg["Smtp:From"] ?? "no-reply@pawcare.example";
         client.Send(new MailMessage(from, to, subject, body));
     }
-
-    // ------------------------------------------------------------------------
-    // Google reCAPTCHA (disabled when the keys are empty)
-    // ------------------------------------------------------------------------
 
     public string RecaptchaSiteKey => cfg["Recaptcha:SiteKey"] ?? "";
 
@@ -281,7 +246,7 @@ public class Helper(IHttpContextAccessor ct, IConfiguration cfg, IWebHostEnviron
         }
         catch (Exception)
         {
-            return false;   // fail closed if the check cannot complete
+            return false;
         }
     }
 }

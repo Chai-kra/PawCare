@@ -1,21 +1,6 @@
-@*
-@*
-    SHARED LAYOUT - insertion points (all optional):
-      @section head    { }   extra <link>/<style>/<meta> inside <head>
-      @section nav     { }   extra links appended to the main navigation
-      @section actions { }   REPLACES the header account area (log in / register, or name / log out)
-      @section foot    { }   page scripts, rendered after jQuery and app.js
-      @RenderBody()          dynamic page content
-    ViewBag switches a page may set:
-      ViewBag.Title      page title (also the <h1> unless HideTitle is true)
-      ViewBag.HideTitle  true = do not print the automatic <h1>
-      ViewBag.FullWidth  true = page content is not wrapped in the centred container
-*@
-
 @{
     var controller = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
     var action = ViewContext.RouteData.Values["action"]?.ToString() ?? "";
-    // Only Home pages highlight the main menu.
     bool IsActive(string name) =>
         string.Equals(controller, "Home", StringComparison.OrdinalIgnoreCase) &&
         string.Equals(action, name, StringComparison.OrdinalIgnoreCase);
@@ -68,7 +53,7 @@
                 @if (User.IsInRole("Customer"))
                 {
                     <a asp-controller="Booking" asp-action="Menu">My Appointments</a>
-                    @* INSERT (customer links): pets, appointments, rewards *@
+                    <a asp-controller="Pet" asp-action="Index">My Pets</a>
                 }
 
                 @RenderSection("nav", false)
