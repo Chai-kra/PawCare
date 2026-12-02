@@ -63,10 +63,12 @@
 }
 
 .bk-btn-danger:hover{
-    background: #fef3f2;
-    color: #912018;
+    background: #b42318;
+    color: #fff;
 
 }
+
+
 
 /*-Create page-*/
 .bk-paper{

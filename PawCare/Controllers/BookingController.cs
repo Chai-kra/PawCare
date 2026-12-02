@@ -262,7 +262,6 @@ public class BookingController : Controller
             .Select(p => new SelectListItem { Text = p.Name + " (" + p.Type + ")", Value = p.Id })
             .ToListAsync();
 
-        // Only staff with Role "Staff" can handle a pet (admins cannot)
         vm.Staff = await db.Staff.Where(s => s.Role == "Staff").OrderBy(s => s.Name)
             .Select(s => new SelectListItem { Text = s.Name, Value = s.Id })
             .ToListAsync();
@@ -278,18 +277,15 @@ public class BookingController : Controller
         var end = start.AddMinutes(minutes);
         var holdCutoff = DateTime.Now.AddMinutes(-BookingRules.HoldMinutes);
 
-        // Appointments that overlap this time. Cancelled ones, and unpaid ones older than the hold time, do not count.
         var clashes = await db.Appointments
             .Where(a => a.StartTime < end && a.EndTime > start
                      && a.Status != AppointmentStatus.Cancelled
                      && !(a.Status == AppointmentStatus.PendingPayment && a.CreatedAt < holdCutoff))
             .ToListAsync();
 
-        // The pet cannot be in two places at once
         if (!string.IsNullOrEmpty(petId) && clashes.Any(a => a.PetId == petId))
             return new List<string>();
 
-        // Staff who can handle pets and are not busy (or just the one the customer picked)
         var busyStaff = clashes.Select(a => a.StaffId).ToList();
         var staff = db.Staff.Where(s => s.Role == "Staff" && !busyStaff.Contains(s.Id));
         if (!string.IsNullOrEmpty(staffId))
