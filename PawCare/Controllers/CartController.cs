@@ -143,7 +143,9 @@ public class CartController(Database db) : Controller
     }
 
     // POST /Cart/Checkout
+    // Customers only. A signed-out visitor is sent to login and returned to the cart afterwards.
     // -- placeholder, the order/payment module is not wired yet
+    [Authorize(Roles = AppRoles.Customer)]
     [HttpPost]
     public IActionResult Checkout()
     {

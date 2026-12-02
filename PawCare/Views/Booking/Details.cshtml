@@ -44,18 +44,16 @@
     {
         if (ViewBag.JustPaid == true)
         {
-            <div class="alert"> Payment received. Confirming your booking&hellip; </div>
+            <div class="alert">Payment received. Confirming your booking&hellip;</div>
             <script>setTimeout(() => location.reload(), 3000);</script>
         }
         else
         {
             <form asp-action="Pay" asp-route-id="@Model.Id" method="post">
-                <button type="submit" class="btn-primary">Pay RM @Model.Price.ToString("0.00")</button>
+                <button type="submit" class="btn btn-primary">Pay RM @Model.Price.ToString("0.00")</button>
             </form>
         }
-        
     }
-    
 
     @if (Model.CanCancel)
     {

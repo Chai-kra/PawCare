@@ -18,32 +18,12 @@
     <div asp-validation-summary="ModelOnly" class="alert alert-error"></div>
 
     <div class="form-group">
-        <label asp-for="PetName">Your buddy's name?</label>
-        <input asp-for="PetName" class="bk-input" autocomplete="off" />
-        <span asp-validation-for="PetName" class="error-message"></span>
-    </div>
-
-    <div class="form-group">
-        <div class="bk-choices">
-            <label class="bk-choice"><input asp-for="PetType" type="radio" value="Dog" id="PetType_Dog" /> It's a cute dog</label>
-            <label class="bk-choice"><input asp-for="PetType" type="radio" value="Cat" id="PetType_Cat" /> It's a cute cat</label>
-        </div>
-        <span asp-validation-for="PetType" class="error-message"></span>
-    </div>
-
-    <div class="form-group">
-        <label>Is your buddy a boy or a girl?</label>
-        <div class="bk-choices">
-            <label class="bk-choice"><input asp-for="PetGender" type="radio" value="Male" id="PetGender_Male" /> Male</label>
-            <label class="bk-choice"><input asp-for="PetGender" type="radio" value="Female" id="PetGender_Female" /> Female</label>
-        </div>
-        <span asp-validation-for="PetGender" class="error-message"></span>
-    </div>
-
-    <div class="form-group">
-        <label asp-for="PetBreed">What breed is your buddy?</label>
-        <input asp-for="PetBreed" class="bk-input" autocomplete="off" />
-        <span asp-validation-for="PetBreed" class="error-message"></span>
+        <label asp-for="PetId">Which buddy is this for?</label>
+        <select asp-for="PetId" asp-items="Model.Pets" class="bk-input">
+            <option value="">-- Choose your buddy --</option>
+        </select>
+        <span asp-validation-for="PetId" class="error-message"></span>
+        <p class="hint">Not listed? <a asp-controller="Pet" asp-action="Create" asp-route-returnUrl="@Url.Action("Create", "Booking")">Add a pet</a></p>
     </div>
 
     <div class="form-group">

@@ -17,8 +17,6 @@ public class BookingDateAttribute : ValidationAttribute
         }
         return ValidationResult.Success;   // [Required] handles null
     }
-
-
 }
 
 public class PackageOptionVM
@@ -31,8 +29,7 @@ public class PackageOptionVM
 
 public class BookingVM
 {
-    // Buddy (pet) details. An existing pet of this customer with the same name is reused,
-    // otherwise a new Pet row is created when the booking is saved.
+    // One of the signed-in customer's own pets (ownership is re-checked on POST).
     [Required(ErrorMessage = "Please choose your buddy.")]
     [Display(Name = "Your buddy")]
     public string? PetId { get; set; }
@@ -57,6 +54,7 @@ public class BookingVM
     [Display(Name = "Notes for the groomer (optional)")]
     public string? Notes { get; set; }
 
+    public List<SelectListItem> Pets { get; set; } = [];
     public List<SelectListItem> Staff { get; set; } = [];
     public List<PackageOptionVM> Packages { get; set; } = [];
 }

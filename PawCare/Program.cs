@@ -30,11 +30,38 @@ builder.Services.AddSqlServer<Database>(
 builder.Services.AddSingleton<IEmailService, SmtpEmailService>();
 builder.Services.AddScoped<PaymentService>();
 builder.Services.AddScoped<Helper>();
-builder.Services.AddAuthentication().AddCookie();
+
+// Cookie login. The only customisation: when a signed-out visitor hits a protected page, they are
+// sent to the login page with returnUrl, so Login POST (which checks Url.IsLocalUrl) brings them back.
+builder.Services.AddAuthentication().AddCookie(o =>
+{
+    o.Events.OnRedirectToLogin = ctx =>
+    {
+        // Ajax calls (e.g. the booking time slots) get a plain 401 instead of a login page.
+        if (ctx.Request.Headers["X-Requested-With"] == "XMLHttpRequest")
+        {
+            ctx.Response.StatusCode = 401;
+            return Task.CompletedTask;
+        }
+
+        var back = ctx.Request.PathBase + ctx.Request.Path + ctx.Request.QueryString;
+
+        // A POST cannot be replayed after login, so send them back to the page they came from instead.
+        if (!HttpMethods.IsGet(ctx.Request.Method))
+        {
+            back = "/";
+            if (Uri.TryCreate(ctx.Request.Headers.Referer.ToString(), UriKind.Absolute, out var r)
+                && r.Host == ctx.Request.Host.Host)
+                back = r.PathAndQuery;
+        }
+
+        ctx.Response.Redirect(ctx.Options.LoginPath + "?returnUrl=" + Uri.EscapeDataString(back));
+        return Task.CompletedTask;
+    };
+});
+
 builder.Services.AddHttpContextAccessor();
-builder.Services.AddSession();   // shopping cart (CartController and _Layout)]
-
-
+builder.Services.AddSession();   // shopping cart (CartController and _Layout)
 
 var app = builder.Build();
 app.EnsureDatabaseCreated();

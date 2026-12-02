@@ -62,6 +62,8 @@ namespace PawCare.Models
         // INSERT (loyalty points): public int LoyaltyPoints { get; set; }
     }
 
+
+
     public class Pet
     {
         [Key, MaxLength(7)]
@@ -84,8 +86,8 @@ namespace PawCare.Models
         public List<PetPhoto> Photos { get; set; } = [];
     }
 
-    // Login looks staff up by email, so it must be unique.
-    // IDs must start with IdPrefix.Staff ('S'), e.g. S000001.
+    public class PetPhoto
+    {
         public int Id { get; set; }
         [Required, MaxLength(100)]
         public string FileName { get; set; }
@@ -95,8 +97,11 @@ namespace PawCare.Models
         public Pet Pet { get; set; }
     }
 
+    // Login looks staff up by email, so it must be unique.
+    // IDs must start with IdPrefix.Staff ('S'), e.g. S000001.
     [Index(nameof(Email), IsUnique = true)]
     public class Staff
+
     {
         [MaxLength(7)]
         public String Id { get; set; }

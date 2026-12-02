@@ -1,19 +1,29 @@
 ﻿@using PawCare.Models
-
 @model CancelVM
 @{
-    ViewBag.Title = "Cancel Appointment" + Model.Id;
-
+    ViewBag.Title = "Cancel appointment " + Model.Id;
 }
-
 @section head {
     <link rel="stylesheet" href="/css/booking.css" asp-append-version="true" />
 }
+
 <p class="lead">
-    You are cancelling the appointment for <strong>@Model.PetName</strong> on <strong>@Model.StartTime.ToString("dddd, dd MMM yyyy 'at' h:mm tt")</strong>. XD
+    You are cancelling the appointment for <strong>@Model.PetName</strong> on
+    <strong>@Model.StartTime.ToString("dddd, dd MMM yyyy 'at' h:mm tt")</strong>.
 </p>
 
 <form asp-action="Cancel" method="post" class="panel bk-form">
     <input type="hidden" asp-for="Id" />
     <div asp-validation-summary="ModelOnly" class="alert alert-error"></div>
+
+    <div class="form-group">
+        <label asp-for="Reason"></label>
+        <textarea asp-for="Reason" class="bk-input" rows="4"></textarea>
+        <span asp-validation-for="Reason" class="error-message"></span>
+    </div>
+
+    <div class="bk-actions">
+        <button type="submit" class="btn bk-btn-danger">Cancel appointment</button>
+        <a asp-action="Details" asp-route-id="@Model.Id" class="btn btn-outline">Keep appointment</a>
+    </div>
 </form>

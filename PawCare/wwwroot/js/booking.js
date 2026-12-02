@@ -35,7 +35,7 @@
             date: date,
             servicePackageId: servicePackageId,
             staffId: $('#StaffId').val(),
-            petName: $('#PetName').val()
+            petId: $('#PetId').val()
         })
             .done(function (html) {
                 $('#slotBox').html(html);
@@ -49,8 +49,11 @@
                     initialSlot = '';
                 }
             })
-            .fail(function () {
-                $('#slotBox').html('<p class="error-message">Unable to load time slots.</p>');
+            .fail(function (xhr) {
+                const msg = xhr.status === 401
+                    ? 'Your session has expired. Please log in again.'
+                    : 'Unable to load time slots.';
+                $('#slotBox').html('<p class="error-message">' + msg + '</p>');
             });
     }
 
@@ -63,7 +66,7 @@
         loadSlots();
     });
 
-    $('#Date, #StaffId, #PetName').on('change', loadSlots);
+    $('#Date, #StaffId, #PetId').on('change', loadSlots);
 
     updateSummary();
     loadSlots();
