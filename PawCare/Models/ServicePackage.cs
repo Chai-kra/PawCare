@@ -7,13 +7,18 @@ namespace PawCare.Models;
 
 public class ServicePackage
 {
-    [Key, MaxLength(7)]
+    [MaxLength(7)]
     public String Id { get; set; }
     [Required, MaxLength(100)]
-    public String ServiceType { get; set; }
+    public String Name { get; set; }
+    [MaxLength(200)]
+    public String? Description { get; set; }
     [Column(TypeName = "decimal(8, 2)")]
     public decimal Price { get; set; }
-    public int TimeAmount { get; set; } //minutes
+    public int Duration { get; set; } //minutes
+    [Required, MaxLength(4)]
+    public string CategoryId { get; set; }
+    public Category Category { get; set; } 
 
 }
 

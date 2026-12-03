@@ -19,7 +19,7 @@
         <dt>Pet</dt>
         <dd>@Model.PetName</dd>
         <dt>Service</dt>
-        <dd>@Model.ServiceType (@Model.TimeAmount min)</dd>
+        <dd>@Model.Name (@Model.Duration min)</dd>
         <dt>Handled by</dt>
         <dd>@Model.StaffName</dd>
         <dt>Price</dt>
@@ -38,14 +38,21 @@
 </div>
 
 <div class="bk-actions">
-    <a asp-action="Index" class="btn btn-outline">Back to my appointments</a>
+    <a asp-action="Menu" class="btn btn-outline">Back to my appointments</a>
 
     @if (Model.Status == AppointmentStatus.PendingPayment)
     {
-        @* TODO (Payment module): replace this dev-only form with the Stripe checkout link *@
-        <form asp-action="SimulatePayment" asp-route-id="@Model.Id" method="post">
-            <button type="submit" class="btn btn-primary">Simulate payment (dev only)</button>
-        </form>
+        if (ViewBag.JustPaid == true)
+        {
+            <div class="alert">Payment received. Confirming your booking&hellip;</div>
+            <script>setTimeout(() => location.reload(), 3000);</script>
+        }
+        else
+        {
+            <form asp-action="Pay" asp-route-id="@Model.Id" method="post">
+                <button type="submit" class="btn btn-primary">Pay RM @Model.Price.ToString("0.00")</button>
+            </form>
+        }
     }
 
     @if (Model.CanCancel)

@@ -17,37 +17,22 @@ public class BookingDateAttribute : ValidationAttribute
         }
         return ValidationResult.Success;   // [Required] handles null
     }
-
-
 }
 
 public class PackageOptionVM
 {
     public string Id { get; set; }
-    public string ServiceType { get; set; }
+    public string Name { get; set; }
     public decimal Price { get; set; }
-    public int TimeAmount { get; set; }
+    public int Duration { get; set; }
 }
 
 public class BookingVM
 {
-    // Buddy (pet) details. An existing pet of this customer with the same name is reused,
-    // otherwise a new Pet row is created when the booking is saved.
-    [Required(ErrorMessage = "Please enter your buddy's name.")]
-    [MaxLength(100, ErrorMessage = "Name cannot exceed 100 characters.")]
-    [Display(Name = "Your buddy's name")]
-    public string? PetName { get; set; }
-
-    [Required(ErrorMessage = "Please choose dog or cat.")]
-    public string? PetType { get; set; }        // "Dog" or "Cat"
-
-    [Required(ErrorMessage = "Please choose male or female.")]
-    public string? PetGender { get; set; }      // "Male" or "Female"
-
-    [Required(ErrorMessage = "Please enter the breed.")]
-    [MaxLength(50, ErrorMessage = "Breed cannot exceed 50 characters.")]
-    [Display(Name = "Breed")]
-    public string? PetBreed { get; set; }
+    // One of the signed-in customer's own pets (ownership is re-checked on POST).
+    [Required(ErrorMessage = "Please choose your buddy.")]
+    [Display(Name = "Your buddy")]
+    public string? PetId { get; set; }
 
     [Required(ErrorMessage = "Please select a service package.")]
     [Display(Name = "Service package")]
@@ -69,6 +54,7 @@ public class BookingVM
     [Display(Name = "Notes for the groomer (optional)")]
     public string? Notes { get; set; }
 
+    public List<SelectListItem> Pets { get; set; } = [];
     public List<SelectListItem> Staff { get; set; } = [];
     public List<PackageOptionVM> Packages { get; set; } = [];
 }
@@ -79,7 +65,7 @@ public class AppointmentListVM // cancelling bookings, viewing upcoming/past app
     public DateTime StartTime { get; set; }
     public string PetName { get; set; }
     public string StaffName { get; set; }
-    public string ServiceType { get; set; }
+    public string Name { get; set; }
     public decimal Price { get; set; }
     public AppointmentStatus Status { get; set; }
     public bool CanCancel { get; set; }
@@ -92,8 +78,8 @@ public class AppointmentDetailVM
     public DateTime EndTime { get; set; }
     public string PetName { get; set; }
     public string StaffName { get; set; }
-    public string ServiceType { get; set; }
-    public int TimeAmount { get; set; }
+    public string Name { get; set; }
+    public int Duration { get; set; }
     public decimal Price { get; set; }
     public AppointmentStatus Status { get; set; }
     public string? Notes { get; set; }
@@ -113,4 +99,20 @@ public class CancelVM
     // display only (default value needed, or MVC treats it as a missing required value)
     public string PetName { get; set; } = "";
     public DateTime StartTime { get; set; }
+}
+
+public class ReceiptVM
+{
+    public string ReceiptNo { get; set; } = "";
+    public string AppointmentId { get; set; } = "";
+    public string CustomerName { get; set; } = "";
+    public string CustomerEmail { get; set; } = "";
+    public string PetName { get; set; } = "";
+    public string StaffName { get; set; } = "";
+    public string Name { get; set; } = "";
+    public int Duration { get; set; }
+    public DateTime StartTime { get; set; }
+    public DateTime EndTime { get; set; }
+    public decimal Amount { get; set; }
+    public DateTime PaidAt { get; set; }
 }

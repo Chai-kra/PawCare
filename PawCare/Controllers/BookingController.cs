@@ -1,8 +1,12 @@
 ﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
 using PawCare.Models;
+using PawCare.Services;
+using Stripe;
+using System.Security.Claims;
 
 namespace PawCare.Controllers;
 
@@ -10,10 +14,12 @@ namespace PawCare.Controllers;
 public class BookingController : Controller
 {
     private readonly Database db;
+    private readonly PaymentService payments;
 
-    public BookingController(Database db)
+    public BookingController(Database db, PaymentService payments)
     {
         this.db = db;
+        this.payments = payments;
     }
 
     // Id of the logged-in customer, read from the login cookie (extension method in Models/AuthHelpers.cs)
@@ -31,7 +37,7 @@ public class BookingController : Controller
                 StartTime = a.StartTime,
                 PetName = a.Pets.Name,
                 StaffName = a.Staffs.Name,
-                ServiceType = a.ServicePackages.ServiceType,
+                Name = a.ServicePackages.Name,
                 Price = a.Price,
                 Status = a.Status
             })
@@ -47,6 +53,13 @@ public class BookingController : Controller
     [HttpGet]
     public async Task<IActionResult> Create()
     {
+        // A booking needs a pet. If there is none yet, add one first and come straight back here.
+        if (!await db.Pets.AnyAsync(p => p.CustomerId == CustomerId))
+        {
+            TempData["Error"] = "Please add a pet before booking an appointment.";
+            return RedirectToAction("Create", "Pet", new { returnUrl = Url.Action("Create", "Booking") });
+        }
+
         var vm = new BookingVM();
         await FillListsAsync(vm);
         return View(vm);
@@ -57,7 +70,6 @@ public class BookingController : Controller
     {
         ServicePackage? package = null;
         Pet? pet = null;
-        var petName = (vm.PetName ?? "").Trim();
 
         // Extra server-side checks that attributes cannot express
         if (ModelState.IsValid)
@@ -66,15 +78,10 @@ public class BookingController : Controller
             if (package == null)
                 ModelState.AddModelError("ServicePackageId", "That service package is no longer available.");
 
-            if (vm.PetType != "Dog" && vm.PetType != "Cat")
-                ModelState.AddModelError("PetType", "Please choose dog or cat.");
-            if (vm.PetGender != "Male" && vm.PetGender != "Female")
-                ModelState.AddModelError("PetGender", "Please choose male or female.");
-
-            // Same customer + same name = the same buddy. Its saved details are kept.
-            pet = await db.Pets.FirstOrDefaultAsync(p => p.CustomerId == CustomerId && p.Name == petName);
-            if (pet != null && pet.Type != vm.PetType)
-                ModelState.AddModelError("PetType", $"You already have a buddy called {pet.Name} ({pet.Type}). Please use a different name.");
+            // The pet must belong to the signed-in customer (a posted id proves nothing)
+            pet = await db.Pets.FirstOrDefaultAsync(p => p.Id == vm.PetId && p.CustomerId == CustomerId);
+            if (pet == null)
+                ModelState.AddModelError("PetId", "Please choose one of your own pets.");
         }
 
         if (ModelState.IsValid)
@@ -83,8 +90,8 @@ public class BookingController : Controller
 
             // Check again now: the time may have been taken since the page was loaded
             var freeStaff = new List<string>();
-            if (BookingRules.IsBookableTime(start, package!.TimeAmount))
-                freeStaff = await GetFreeStaffAsync(start, package.TimeAmount, vm.StaffId, pet?.Id);
+            if (BookingRules.IsBookableTime(start, package!.Duration))
+                freeStaff = await GetFreeStaffAsync(start, package.Duration, vm.StaffId, pet!.Id);
 
             if (freeStaff.Count == 0)
             {
@@ -92,30 +99,15 @@ public class BookingController : Controller
             }
             else
             {
-               
-                if (pet == null)
-                {
-                    pet = new Pet
-                    {
-                        Id = await NextPetIdAsync(),
-                        Name = petName,
-                        Type = vm.PetType!,
-                        Gender = vm.PetGender!,
-                        Breed = vm.PetBreed!.Trim(),
-                        CustomerId = CustomerId
-                    };
-                    db.Pets.Add(pet);
-                }
-
                 var appt = new Appointment
                 {
                     Id = await NextAppointmentIdAsync(),
                     CustomerId = CustomerId,
-                    PetId = pet.Id,
+                    PetId = pet!.Id,
                     StaffId = freeStaff[0],
                     ServicePackageId = package.Id,
                     StartTime = start,
-                    EndTime = start.AddMinutes(package.TimeAmount),
+                    EndTime = start.AddMinutes(package.Duration),
                     Price = package.Price,
                     Notes = string.IsNullOrWhiteSpace(vm.Notes) ? null : vm.Notes.Trim(),
                     Status = AppointmentStatus.PendingPayment,
@@ -136,16 +128,16 @@ public class BookingController : Controller
 
     // ------------------------------------------------------------ AJAX: list the free time
     [HttpGet]
-    public async Task<IActionResult> Slots(DateTime date, string servicePackageId, string? staffId, string? petName)
+    public async Task<IActionResult> Slots(DateTime date, string servicePackageId, string? staffId, string? petId)
     {
         var minutes = await db.ServicePackages
             .Where(p => p.Id == servicePackageId)
-            .Select(p => p.TimeAmount)
+            .Select(p => p.Duration)
             .FirstOrDefaultAsync();
 
-        var name = (petName ?? "").Trim();
-        var petId = await db.Pets
-            .Where(p => p.CustomerId == CustomerId && p.Name == name)
+        // Only a pet that belongs to this customer counts for the "pet cannot be in two places" check
+        petId = await db.Pets
+            .Where(p => p.Id == petId && p.CustomerId == CustomerId)
             .Select(p => p.Id)
             .FirstOrDefaultAsync();
 
@@ -163,10 +155,10 @@ public class BookingController : Controller
     }
 
     // ------------------------------------------------------------ Details
-    public async Task<IActionResult> Details(string id)
+    public async Task<IActionResult> Details(string id, bool paid = false)
     {
         var vm = await db.Appointments
-            .Where(a => a.Id == id && a.CustomerId == CustomerId)  
+            .Where(a => a.Id == id && a.CustomerId == CustomerId)
             .Select(a => new AppointmentDetailVM
             {
                 Id = a.Id,
@@ -174,8 +166,8 @@ public class BookingController : Controller
                 EndTime = a.EndTime,
                 PetName = a.Pets.Name,
                 StaffName = a.Staffs.Name,
-                ServiceType = a.ServicePackages.ServiceType,
-                TimeAmount = a.ServicePackages.TimeAmount,
+                Name = a.ServicePackages.Name,
+                Duration = a.ServicePackages.Duration,
                 Price = a.Price,
                 Status = a.Status,
                 Notes = a.Notes,
@@ -185,7 +177,35 @@ public class BookingController : Controller
         if (vm == null) return NotFound();
 
         vm.CanCancel = BookingRules.CanCancel(vm.Status, vm.StartTime);
+        ViewBag.JustPaid = paid;
         return View(vm);
+    }
+
+    // ------------------------------------------------------------ Cancel
+    public async Task<IActionResult> Receipt(string id)
+    {
+        var vm = await db.Payments
+            .Where(p => p.AppointmentId == id
+                     && p.Status == PaymentStatus.Paid
+                     && p.Appointments.CustomerId == CustomerId)
+            .Select(p => new ReceiptVM
+            {
+                ReceiptNo = p.Id,
+                AppointmentId = p.AppointmentId,
+                CustomerName = p.Appointments.Customers.Name,
+                CustomerEmail = p.Appointments.Customers.Email,
+                PetName = p.Appointments.Pets.Name,
+                StaffName = p.Appointments.Staffs.Name,
+                Name = p.Appointments.ServicePackages.Name,
+                Duration = p.Appointments.ServicePackages.Duration,
+                StartTime = p.Appointments.StartTime,
+                EndTime = p.Appointments.EndTime,
+                Amount = p.Amount,
+                PaidAt = p.PaidAt ?? p.CreatedAt
+            })
+            .FirstOrDefaultAsync();
+
+        return vm == null ? NotFound() : View(vm);
     }
 
     // ------------------------------------------------------------ Cancel (with reason)
@@ -221,8 +241,8 @@ public class BookingController : Controller
             a.CancelReason = vm.Reason.Trim();
             a.CancelledAt = DateTime.Now;
             await db.SaveChangesAsync();
+            await payments.HandleCancellationAsync(a.Id);
 
-            // TODO (Payment module): if already paid, trigger the Stripe refund here.
             TempData["Success"] = "Your appointment has been cancelled.";
             return RedirectToAction(nameof(Menu));
         }
@@ -232,22 +252,26 @@ public class BookingController : Controller
         return View(vm);
     }
 
-    // ------------------------------------------------------------ DEV ONLY
-    // Stand-in until the Payment module (Stripe) sets the status.
-    // Delete this action, and the "Simulate payment" button in Details.cshtml, when Stripe is added.
+    // ------------------------------------------------------------ Pay (Stripe Checkout)
     [HttpPost]
-    public async Task<IActionResult> SimulatePayment(string id)
+    public async Task<IActionResult> Pay(string id)
     {
-        var a = await db.Appointments.FirstOrDefaultAsync(x => x.Id == id && x.CustomerId == CustomerId);
+        var a = await db.Appointments.Include(x => x.ServicePackages).FirstOrDefaultAsync(x => x.Id == id && x.CustomerId == CustomerId);
         if (a == null) return NotFound();
 
-        if (a.Status == AppointmentStatus.PendingPayment)
+        if (a.Status != AppointmentStatus.PendingPayment)
+            return RedirectToAction(nameof(Details), new { id });
+
+        if (a.CreatedAt < DateTime.Now.AddMinutes(-BookingRules.HoldMinutes))
         {
-            a.Status = AppointmentStatus.Confirmed;
-            await db.SaveChangesAsync();
-            TempData["Success"] = "Payment simulated. Appointment confirmed.";
+            TempData["Error"] = "Your 15-minute hold has expired. Please book again.";
+            return RedirectToAction(nameof(Menu));
         }
-        return RedirectToAction(nameof(Details), new { id });
+
+        var returnUrl = Url.Action(nameof(Details), "Booking", new { id }, Request.Scheme)!;
+        var url = await payments.CreateCheckoutAsync(a, a.ServicePackages.Name,
+            User.FindFirst(ClaimTypes.Email)?.Value, returnUrl);
+        return Redirect(url);
     }
 
     // ------------------------------------------------------------ helpers
@@ -258,23 +282,21 @@ public class BookingController : Controller
         return "A" + (n + 1).ToString("D6");
     }
 
-   
-    private async Task<string> NextPetIdAsync()
-    {
-        var ids = await db.Pets.Select(p => p.Id).ToListAsync();
-        var max = ids.Select(i => int.TryParse(i.Substring(1), out var v) ? v : 0).DefaultIfEmpty(0).Max();
-        return "P" + (max + 1).ToString("D6");
-    }
-
     private async Task FillListsAsync(BookingVM vm)
     {
-        // Only staff with Role "Staff" can handle a pet (admins cannot)
+        // Only this customer's own pets, e.g. "Mochi (Dog)"
+        vm.Pets = await db.Pets
+            .Where(p => p.CustomerId == CustomerId)
+            .OrderBy(p => p.Name)
+            .Select(p => new SelectListItem { Text = p.Name + " (" + p.Type + ")", Value = p.Id })
+            .ToListAsync();
+
         vm.Staff = await db.Staff.Where(s => s.Role == "Staff").OrderBy(s => s.Name)
             .Select(s => new SelectListItem { Text = s.Name, Value = s.Id })
             .ToListAsync();
 
         vm.Packages = await db.ServicePackages.OrderBy(p => p.Id)
-            .Select(p => new PackageOptionVM { Id = p.Id, ServiceType = p.ServiceType, Price = p.Price, TimeAmount = p.TimeAmount })
+            .Select(p => new PackageOptionVM { Id = p.Id, Name = p.Name, Price = p.Price, Duration = p.Duration })
             .ToListAsync();
     }
 
@@ -284,18 +306,15 @@ public class BookingController : Controller
         var end = start.AddMinutes(minutes);
         var holdCutoff = DateTime.Now.AddMinutes(-BookingRules.HoldMinutes);
 
-        // Appointments that overlap this time. Cancelled ones, and unpaid ones older than the hold time, do not count.
         var clashes = await db.Appointments
             .Where(a => a.StartTime < end && a.EndTime > start
                      && a.Status != AppointmentStatus.Cancelled
                      && !(a.Status == AppointmentStatus.PendingPayment && a.CreatedAt < holdCutoff))
             .ToListAsync();
 
-        // The pet cannot be in two places at once
         if (!string.IsNullOrEmpty(petId) && clashes.Any(a => a.PetId == petId))
             return new List<string>();
 
-        // Staff who can handle pets and are not busy (or just the one the customer picked)
         var busyStaff = clashes.Select(a => a.StaffId).ToList();
         var staff = db.Staff.Where(s => s.Role == "Staff" && !busyStaff.Contains(s.Id));
         if (!string.IsNullOrEmpty(staffId))
@@ -303,4 +322,6 @@ public class BookingController : Controller
 
         return await staff.Select(s => s.Id).ToListAsync();
     }
+
+    
 }

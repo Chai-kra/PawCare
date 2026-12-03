@@ -9,17 +9,36 @@ namespace PawCare.Models
     {
         public DbSet<Customer> Customers { get; set; }
         public DbSet<Pet> Pets { get; set; }
+        public DbSet<PetPhoto> PetPhotos { get; set; }
         public DbSet<Staff> Staff { get; set; }
 
-        //Booking module
-        public DbSet<Service> Services { get; set; }
+        // Booking module
         public DbSet<Appointment> Appointments { get; set; }
         public DbSet<ServicePackage> ServicePackages { get; set; }
 
-        //todo later
+        // todo later
         // INSERT (loyalty points):  public DbSet<LoyaltyTransaction> LoyaltyTransactions { get; set; }
         public DbSet<Category> Categories { get; set; }
         public DbSet<Product> Products { get; set; }
+
+        // Payment
+        public DbSet<Payment> Payments { get; set; }
+
+        protected override void OnModelCreating(ModelBuilder b)
+        {
+            b.Entity<Category>().HasData(
+                new Category { Id = "C001", Name = "Grooming" });
+
+            b.Entity<ServicePackage>().HasData(
+                new ServicePackage { Id = "SP00001", Name = "Basic Bath & Blowout", Price = 45m, Duration = 60, CategoryId = "C001" },
+                new ServicePackage { Id = "SP00002", Name = "Full Grooming & Trim", Price = 85m, Duration = 90, CategoryId = "C001" },
+                new ServicePackage { Id = "SP00003", Name = "Spa & Nail Care", Price = 65m, Duration = 60, CategoryId = "C001" });
+
+            // Booking needs at least one Staff. Replace the email, then use "Forgot password"
+            // to set a password (staff start with none).
+            b.Entity<Staff>().HasData(
+                new Staff { Id = "S000001", Name = "Sarah", Email = "sarah@pawcare.example", Role = AppRoles.Staff });
+        }
     }
 
     [Index(nameof(Email), IsUnique = true)]
@@ -72,11 +91,27 @@ namespace PawCare.Models
         [Required, MaxLength(50)]
         public String Breed { get; set; }
 
-        //FK
+        // FK
         [Required, MaxLength(7)]
         public string CustomerId { get; set; }
 
         public Customer Customer { get; set; }
+
+        // A pet can have several photos (multi-select upload)
+        public List<PetPhoto> Photos { get; set; } = [];
+    }
+
+    // One row per uploaded pet photo. FileName is a GUID file name inside wwwroot/pets.
+    public class PetPhoto
+    {
+        public int Id { get; set; }
+
+        [Required, MaxLength(100)]
+        public string FileName { get; set; }
+
+        [Required, MaxLength(7)]
+        public string PetId { get; set; }
+        public Pet Pet { get; set; }
     }
 
     // Login looks staff up by email, so it must be unique.
@@ -112,21 +147,7 @@ namespace PawCare.Models
         [Required, MaxLength(100)]
         public String Name { get; set; }
         public List<Product> Products { get; set; } = [];
-    }
-
-    public class Service
-    {
-        [MaxLength(7)]
-        public String Id { get; set; }
-        [Required, MaxLength(100)]
-        public String Name { get; set; }
-        [MaxLength(200)]
-        public String Description { get; set; }
-        public decimal Price { get; set; }
-        public int Duration { get; set; }
-        [Required, MaxLength(4)]
-        public string CategoryId { get; set; }
-        public Category Category { get; set; }
+        public List<ServicePackage> ServicePackages { get; set; } = [];
     }
 
     public class Product

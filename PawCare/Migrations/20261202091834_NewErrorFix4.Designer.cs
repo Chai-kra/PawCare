@@ -12,8 +12,8 @@ using PawCare.Models;
 namespace PawCare.Migrations
 {
     [DbContext(typeof(Database))]
-    [Migration("20261128054653_AddAccountFeatures")]
-    partial class AddAccountFeatures
+    [Migration("20261202091834_NewErrorFix4")]
+    partial class NewErrorFix4
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -100,6 +100,13 @@ namespace PawCare.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("Categories");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = "C001",
+                            Name = "Grooming"
+                        });
                 });
 
             modelBuilder.Entity("PawCare.Models.Customer", b =>
@@ -155,6 +162,45 @@ namespace PawCare.Migrations
                     b.ToTable("Customers");
                 });
 
+            modelBuilder.Entity("PawCare.Models.Payment", b =>
+                {
+                    b.Property<string>("Id")
+                        .HasMaxLength(7)
+                        .HasColumnType("nvarchar(7)");
+
+                    b.Property<decimal>("Amount")
+                        .HasColumnType("decimal(8,2)");
+
+                    b.Property<string>("AppointmentId")
+                        .IsRequired()
+                        .HasMaxLength(7)
+                        .HasColumnType("nvarchar(7)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("PaidAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.Property<string>("StripePaymentIntentId")
+                        .HasMaxLength(120)
+                        .HasColumnType("nvarchar(120)");
+
+                    b.Property<string>("StripeSessionId")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("nvarchar(120)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AppointmentId");
+
+                    b.ToTable("Payments");
+                });
+
             modelBuilder.Entity("PawCare.Models.Pet", b =>
                 {
                     b.Property<string>("Id")
@@ -193,6 +239,31 @@ namespace PawCare.Migrations
                     b.ToTable("Pets");
                 });
 
+            modelBuilder.Entity("PawCare.Models.PetPhoto", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("FileName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("PetId")
+                        .IsRequired()
+                        .HasMaxLength(7)
+                        .HasColumnType("nvarchar(7)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PetId");
+
+                    b.ToTable("PetPhotos");
+                });
+
             modelBuilder.Entity("PawCare.Models.Product", b =>
                 {
                     b.Property<string>("Id")
@@ -226,7 +297,7 @@ namespace PawCare.Migrations
                     b.ToTable("Products");
                 });
 
-            modelBuilder.Entity("PawCare.Models.Service", b =>
+            modelBuilder.Entity("PawCare.Models.ServicePackage", b =>
                 {
                     b.Property<string>("Id")
                         .HasMaxLength(7)
@@ -250,35 +321,39 @@ namespace PawCare.Migrations
                         .HasColumnType("nvarchar(100)");
 
                     b.Property<decimal>("Price")
-                        .HasColumnType("decimal(18,2)");
+                        .HasColumnType("decimal(8, 2)");
 
                     b.HasKey("Id");
 
                     b.HasIndex("CategoryId");
 
-                    b.ToTable("Services");
-                });
-
-            modelBuilder.Entity("PawCare.Models.ServicePackage", b =>
-                {
-                    b.Property<string>("Id")
-                        .HasMaxLength(7)
-                        .HasColumnType("nvarchar(7)");
-
-                    b.Property<decimal>("Price")
-                        .HasColumnType("decimal(8, 2)");
-
-                    b.Property<string>("ServiceType")
-                        .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)");
-
-                    b.Property<int>("TimeAmount")
-                        .HasColumnType("int");
-
-                    b.HasKey("Id");
-
                     b.ToTable("ServicePackages");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = "SP00001",
+                            CategoryId = "C001",
+                            Duration = 60,
+                            Name = "Basic Bath & Blowout",
+                            Price = 45m
+                        },
+                        new
+                        {
+                            Id = "SP00002",
+                            CategoryId = "C001",
+                            Duration = 90,
+                            Name = "Full Grooming & Trim",
+                            Price = 85m
+                        },
+                        new
+                        {
+                            Id = "SP00003",
+                            CategoryId = "C001",
+                            Duration = 60,
+                            Name = "Spa & Nail Care",
+                            Price = 65m
+                        });
                 });
 
             modelBuilder.Entity("PawCare.Models.Staff", b =>
@@ -323,6 +398,15 @@ namespace PawCare.Migrations
                         .IsUnique();
 
                     b.ToTable("Staff");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = "S000001",
+                            Email = "sarah@pawcare.example",
+                            Name = "Sarah",
+                            Role = "Staff"
+                        });
                 });
 
             modelBuilder.Entity("PawCare.Models.Appointment", b =>
@@ -360,6 +444,17 @@ namespace PawCare.Migrations
                     b.Navigation("Staffs");
                 });
 
+            modelBuilder.Entity("PawCare.Models.Payment", b =>
+                {
+                    b.HasOne("PawCare.Models.Appointment", "Appointments")
+                        .WithMany()
+                        .HasForeignKey("AppointmentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Appointments");
+                });
+
             modelBuilder.Entity("PawCare.Models.Pet", b =>
                 {
                     b.HasOne("PawCare.Models.Customer", "Customer")
@@ -369,6 +464,17 @@ namespace PawCare.Migrations
                         .IsRequired();
 
                     b.Navigation("Customer");
+                });
+
+            modelBuilder.Entity("PawCare.Models.PetPhoto", b =>
+                {
+                    b.HasOne("PawCare.Models.Pet", "Pet")
+                        .WithMany("Photos")
+                        .HasForeignKey("PetId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Pet");
                 });
 
             modelBuilder.Entity("PawCare.Models.Product", b =>
@@ -382,10 +488,10 @@ namespace PawCare.Migrations
                     b.Navigation("Category");
                 });
 
-            modelBuilder.Entity("PawCare.Models.Service", b =>
+            modelBuilder.Entity("PawCare.Models.ServicePackage", b =>
                 {
                     b.HasOne("PawCare.Models.Category", "Category")
-                        .WithMany()
+                        .WithMany("ServicePackages")
                         .HasForeignKey("CategoryId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
@@ -396,11 +502,18 @@ namespace PawCare.Migrations
             modelBuilder.Entity("PawCare.Models.Category", b =>
                 {
                     b.Navigation("Products");
+
+                    b.Navigation("ServicePackages");
                 });
 
             modelBuilder.Entity("PawCare.Models.Customer", b =>
                 {
                     b.Navigation("Pets");
+                });
+
+            modelBuilder.Entity("PawCare.Models.Pet", b =>
+                {
+                    b.Navigation("Photos");
                 });
 #pragma warning restore 612, 618
         }
