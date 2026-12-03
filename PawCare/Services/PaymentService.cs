@@ -5,7 +5,7 @@ using Stripe.Checkout;
 
 namespace PawCare.Services;
 
-public class PaymentService(Database db, ILogger<PaymentService> logger)
+public class PaymentService(Database db, ILogger<PaymentService> logger, IEmailService mail, LinkGenerator links, IHttpContextAccessor http)
 {
     // Creates the Stripe Checkout page for an unpaid appointment and returns its URL.
     public async Task<string> CreateCheckoutAsync(Appointment a, string packageName, string? email, string returnUrl)
@@ -67,6 +67,7 @@ public class PaymentService(Database db, ILogger<PaymentService> logger)
         {
             a.Status = AppointmentStatus.Confirmed;
             await db.SaveChangesAsync();
+            await SendReceiptEmailAsync(p.Id, a.Id);
         }
         else
         {
@@ -108,6 +109,56 @@ public class PaymentService(Database db, ILogger<PaymentService> logger)
         p.Status = PaymentStatus.Refunded;
         await db.SaveChangesAsync();
         // Step 5 hook: reverse loyalty points here if they were awarded.
+    }
+
+    private async Task SendReceiptEmailAsync(string paymentId, string appointmentId)
+    {
+        try
+        {
+            var d = await db.Appointments.Where(x => x.Id == appointmentId).Select(x => new
+            {
+                x.StartTime,
+                x.EndTime,
+                x.Price,
+                Customer = x.Customers.Name,
+                x.Customers.Email,
+                Pet = x.Pets.Name,
+                Staff = x.Staffs.Name,
+                Service = x.ServicePackages.Name,
+                x.ServicePackages.Duration
+            }).FirstAsync();
+
+            var link = http.HttpContext is { } ctx ? links.GetUriByAction(ctx, "Receipt", "Booking", new { id = appointmentId }) : null;
+            
+            var body = $"""
+                Dear {d.Customer},
+
+                Thank You! Your payment was received and your appointment is confirmed.
+
+                Receipt No : {paymentId}
+                Booking No : {appointmentId}
+                Pet        : {d.Pet}
+                Service    : {d.Service} ({d.Duration} min)
+                Groomer    : {d.Staff}
+                Date       : {d.StartTime:dddd, dd MM yyyy}
+                Time       : {d.StartTime:h:mm tt} - {d.EndTime:h:mm tt}
+                Amount Paid: RM {d.Price:0.00}
+
+                {(link != null ? "View Or Print Your Receipt (Login Required): " + link : "")}
+
+                Cancellations are free up to {BookingRules.MinCancelHours}
+
+                Once Again, Thank You For Choosing PawCare. We look forward to seeing you and your pet soon!
+                PawCare Team
+                """;
+
+            await mail.SendAsync(d.Email, $"PawCare Booking Confirmed - {appointmentId}", body);
+
+        }
+        catch (Exception ex)
+        {
+            logger.LogWarning(ex, "Could not send cofirmation email for appointment {Id}", appointmentId);
+        }
     }
 
     private async Task<string> NextIdAsync()

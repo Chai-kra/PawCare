@@ -59,4 +59,9 @@
     {
         <a asp-action="Cancel" asp-route-id="@Model.Id" class="btn bk-btn-danger">Cancel appointment</a>
     }
+
+    @if (Model.Status == AppointmentStatus.Confirmed || Model.Status == AppointmentStatus.Completed)
+    {
+        <a asp-action="Receipt" asp-route-id="@Model.Id" class="btn btn-outline">View Receipt</a>
+    }
 </div>
