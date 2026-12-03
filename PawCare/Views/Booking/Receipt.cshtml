@@ -1,0 +1,39 @@
+﻿@model ReceiptVM
+@{
+    ViewBag.Title = "Receipt " + Model.ReceiptNo;
+}
+
+@section head {
+    <link rel="stylesheet" href="/css/booking.css" asp-append-version="true" />
+    <style>@@media print { header, nav, footer, .bk-actions { display: none !important; } }</style> 
+    @*only applies when printing receipts *@
+}
+
+<div class="panel">
+    <h2>PawCare Receipt</h2>
+        <dl class="bk-dl">
+            <dt>Receipt no</dt>
+            <dd>@Model.ReceiptNo</dd>
+            <dt>Booking no</dt>
+            <dd>@Model.AppointmentId</dd>
+            <dt>Paid on</dt>
+            <dd>@Model.PaidAt.ToString("dd MMM yyyy, h:mm tt")</dd>
+            <dt>Customer</dt>
+            <dd>@Model.CustomerName (@Model.CustomerEmail)</dd>
+            <dt>Pet</dt>
+            <dd>@Model.PetName</dd>
+            <dt>Service</dt>
+            <dd>@Model.Name (@Model.Duration min)</dd>
+            <dt>Groomer</dt>
+            <dd>@Model.StaffName</dd>
+            <dt>Appointment</dt>
+            <dd>@Model.StartTime.ToString("dddd, dd MMM yyyy") &middot; @Model.StartTime.ToString("h:mm tt") &ndash; @Model.EndTime.ToString("h:mm tt")</dd>
+            <dt>Amount paid</dt>
+            <dd><strong>RM @Model.Amount.ToString("0.00")</strong></dd>
+        </dl>
+</div>
+
+<div class="bk-actions">
+    <a asp-action="Details" asp-route-id="@Model.AppointmentId" class="btn btn-outline">Back</a>
+    <button type="button" class="btn btn-primary" onclick="window.print()">Print Receipt</button>
+</div>
