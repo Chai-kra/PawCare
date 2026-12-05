@@ -19,7 +19,7 @@ public class StripeWebHookController(PaymentService payments, IConfiguration con
         try
         {
             ev = EventUtility.ConstructEvent(json, Request.Headers["Stripe-Signature"],
-                config["Stripe:WebhookSecret"]);
+                config["Stripe:WebhookSecret"], throwOnApiVersionMismatch: false);
         }
         catch (StripeException ex)
         {

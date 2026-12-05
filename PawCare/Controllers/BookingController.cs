@@ -208,6 +208,24 @@ public class BookingController : Controller
         return vm == null ? NotFound() : View(vm);
     }
 
+    [HttpPost]
+    public async Task<IActionResult> EmailReceipt(string id)
+    {
+        var paymentId = await db.Payments
+            .Where(p => p.AppointmentId == id
+                     && p.Status == PaymentStatus.Paid
+                     && p.Appointments.CustomerId == CustomerId)
+            .Select(p => p.Id)
+            .FirstOrDefaultAsync();
+        if (paymentId == null) return NotFound();
+
+        var ok = await payments.SendReceiptEmailAsync(paymentId, id);
+        if (ok) TempData["Success"] = "Receipt sent to your email.";
+        else TempData["Error"] = "Sorry, we could not send the email. Please try again later.";
+
+        return RedirectToAction(nameof(Receipt), new { id });
+    }
+
     // ------------------------------------------------------------ Cancel (with reason)
     [HttpGet]
     public async Task<IActionResult> Cancel(string id)
