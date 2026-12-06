@@ -36,4 +36,7 @@
 <div class="bk-actions">
     <a asp-action="Details" asp-route-id="@Model.AppointmentId" class="btn btn-outline">Back</a>
     <button type="button" class="btn btn-primary" onclick="window.print()">Print Receipt</button>
+    <form asp-action="EmailReceipt" asp-route-id="@Model.AppointmentId" method="post">
+        <button type="submit" class="btn btn-outline">Email me this receipt</button>
+    </form>
 </div>

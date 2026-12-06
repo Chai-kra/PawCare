@@ -22,6 +22,7 @@
         const date = $('#Date').val();
         const servicePackageId = selectedPackage();
 
+        const wanted = initialSlot || $('#SlotTime').val();   
         $('#SlotTime').val('');
 
         if (!date || !servicePackageId) {
@@ -40,14 +41,14 @@
             .done(function (html) {
                 $('#slotBox').html(html);
 
-                if (initialSlot) {
-                    const $radio = $('#slotBox .slot-radio[value="' + initialSlot + '"]');
+                if (wanted) {                                   
+                    const $radio = $('#slotBox .slot-radio[value="' + wanted + '"]');
                     if ($radio.length) {
                         $radio.prop('checked', true);
-                        $('#SlotTime').val(initialSlot);
+                        $('#SlotTime').val(wanted);
                     }
-                    initialSlot = '';
                 }
+                initialSlot = '';
             })
             .fail(function (xhr) {
                 const msg = xhr.status === 401

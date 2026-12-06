@@ -4,6 +4,11 @@
     color: #93370d;
 }
 
+.bk-expired {
+    background: #f2f4f7;
+    color: #98a2b3;
+}
+
 /*-----FORM-----*/
 .bk-form{
     max-width: 820px;

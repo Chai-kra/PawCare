@@ -28,6 +28,7 @@ public class BookingController : Controller
     // ------------------------------------------------------------ My appointments
     public async Task<IActionResult> Menu()
     {
+        await ExpireOldHoldAsync();
         var model = await db.Appointments
             .Where(a => a.CustomerId == CustomerId)
             .OrderByDescending(a => a.StartTime)
@@ -157,6 +158,7 @@ public class BookingController : Controller
     // ------------------------------------------------------------ Details
     public async Task<IActionResult> Details(string id, bool paid = false)
     {
+        await ExpireOldHoldAsync();
         var vm = await db.Appointments
             .Where(a => a.Id == id && a.CustomerId == CustomerId)
             .Select(a => new AppointmentDetailVM
@@ -206,6 +208,24 @@ public class BookingController : Controller
             .FirstOrDefaultAsync();
 
         return vm == null ? NotFound() : View(vm);
+    }
+
+    [HttpPost]
+    public async Task<IActionResult> EmailReceipt(string id)
+    {
+        var paymentId = await db.Payments
+            .Where(p => p.AppointmentId == id
+                     && p.Status == PaymentStatus.Paid
+                     && p.Appointments.CustomerId == CustomerId)
+            .Select(p => p.Id)
+            .FirstOrDefaultAsync();
+        if (paymentId == null) return NotFound();
+
+        var ok = await payments.SendReceiptEmailAsync(paymentId, id);
+        if (ok) TempData["Success"] = "Receipt sent to your email.";
+        else TempData["Error"] = "Sorry, we could not send the email. Please try again later.";
+
+        return RedirectToAction(nameof(Receipt), new { id });
     }
 
     // ------------------------------------------------------------ Cancel (with reason)
@@ -300,6 +320,13 @@ public class BookingController : Controller
             .ToListAsync();
     }
 
+    private async Task ExpireOldHoldAsync()
+    {
+        var cutoff = DateTime.Now.AddMinutes(-BookingRules.HoldMinutes);
+        await db.Appointments.Where(a => a.CustomerId == CustomerId && a.Status == AppointmentStatus.PendingPayment && a.CreatedAt < cutoff)
+            .ExecuteUpdateAsync(s => s.SetProperty(a => a.Status, AppointmentStatus.Expired));
+    }
+
     // Which staff are free from 'start' for 'minutes'? Returns their Ids (empty list = the time is not available)
     private async Task<List<string>> GetFreeStaffAsync(DateTime start, int minutes, string? staffId, string? petId)
     {
@@ -309,6 +336,7 @@ public class BookingController : Controller
         var clashes = await db.Appointments
             .Where(a => a.StartTime < end && a.EndTime > start
                      && a.Status != AppointmentStatus.Cancelled
+                     && a.Status != AppointmentStatus.Expired
                      && !(a.Status == AppointmentStatus.PendingPayment && a.CreatedAt < holdCutoff))
             .ToListAsync();
 

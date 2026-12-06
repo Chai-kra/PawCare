@@ -112,7 +112,7 @@ public class PaymentService(Database db, ILogger<PaymentService> logger, IEmailS
         // Step 5 hook: reverse loyalty points here if they were awarded.
     }
 
-    private async Task SendReceiptEmailAsync(string paymentId, string appointmentId)
+    public async Task<bool> SendReceiptEmailAsync(string paymentId, string appointmentId)
     {
         try
         {
@@ -141,24 +141,26 @@ public class PaymentService(Database db, ILogger<PaymentService> logger, IEmailS
                 Pet        : {d.Pet}
                 Service    : {d.Service} ({d.Duration} min)
                 Groomer    : {d.Staff}
-                Date       : {d.StartTime:dddd, dd MM yyyy}
+                Date       : {d.StartTime:dddd, dd MMM yyyy}
                 Time       : {d.StartTime:h:mm tt} - {d.EndTime:h:mm tt}
                 Amount Paid: RM {d.Price:0.00}
 
                 {(link != null ? "View Or Print Your Receipt (Login Required): " + link : "")}
 
-                Cancellations are free up to {BookingRules.MinCancelHours}
+                Cancellations are free up to {BookingRules.MinCancelHours} hours before the appointment.
 
                 Once Again, Thank You For Choosing PawCare. We look forward to seeing you and your pet soon!
                 PawCare Team
                 """;
 
             await mail.SendAsync(d.Email, $"PawCare Booking Confirmed - {appointmentId}", body);
+            return true;
 
         }
         catch (Exception ex)
         {
             logger.LogWarning(ex, "Could not send cofirmation email for appointment {Id}", appointmentId);
+            return false;
         }
     }
 
