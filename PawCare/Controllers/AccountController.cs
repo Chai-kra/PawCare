@@ -58,6 +58,60 @@ public class AccountController(Database db, Helper hp) : Controller
         return Json(!EmailTaken(address));
     }
 
+    // ------------------------------------------------------------ Staff registration (secret key)
+    // GET: Account/StaffRegister
+    public IActionResult StaffRegister()
+    {
+        if (User.Identity!.IsAuthenticated) return RedirectToLanding(User.IsInRole(AppRoles.Customer));
+        return View(new StaffRegisterVM());
+    }
+
+    // POST: Account/StaffRegister
+    [HttpPost]
+    public IActionResult StaffRegister(StaffRegisterVM vm)
+    {
+        if (!ModelState.IsValid) return View(vm);
+
+        // Check the key first, so nothing else (e.g. which emails exist) is revealed without it.
+        if (!hp.IsStaffKeyValid(vm.SecretKey))
+        {
+            ModelState.AddModelError(nameof(vm.SecretKey), "Invalid staff secret key.");
+            return View(vm);
+        }
+
+        var email = vm.Email.Trim().ToLower();
+        if (EmailTaken(email))
+        {
+            ModelState.AddModelError(nameof(vm.Email), "That email is already registered.");
+            return View(vm);
+        }
+
+        if (!hp.TryNormalizePhone(vm.Phone, out var phone))
+        {
+            ModelState.AddModelError(nameof(vm.Phone), "Enter a valid phone number, e.g. +60 12-345 6789.");
+            return View(vm);
+        }
+
+        // Next id: S000001, S000002, ... (only ids with the staff prefix are considered)
+        var prefix = IdPrefix.Staff.ToString();
+        string max = db.Staff.Where(s => s.Id.StartsWith(prefix)).Max(s => s.Id) ?? $"{prefix}000000";
+        int n = int.Parse(max[1..]) + 1;
+
+        db.Staff.Add(new Staff
+        {
+            Id = $"{prefix}{n:D6}",
+            Name = vm.Name.Trim(),
+            Email = email,
+            Phone = phone,
+            Role = AppRoles.Staff,                       // never Admin from self-registration
+            PasswordHash = hp.HashPassword(vm.Password),
+        });
+        db.SaveChanges();
+
+        TempData["Success"] = "Staff account created. You can log in now.";
+        return RedirectToAction("Login");
+    }
+
     // ------------------------------------------------------------ Email verification
     // GET: Account/VerifyEmail
     public IActionResult VerifyEmail(string? email, string? token)
