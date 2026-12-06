@@ -124,3 +124,34 @@ public class UpdateProfileVM
 
     public IFormFile? Photo { get; set; }
 }
+
+public class StaffRegisterVM
+{
+    [StringLength(100, MinimumLength = 2)]
+    [Display(Name = "Full name")]
+    public string Name { get; set; }
+
+    [StringLength(100)]
+    [EmailAddress]
+    [Remote("CheckEmail", "Account", ErrorMessage = "That email is already registered.")]
+    public string Email { get; set; }
+
+    [StringLength(20, ErrorMessage = "Phone number is too long.")]
+    [RegularExpression(@"^[+0-9 \-]*$", ErrorMessage = "Use digits, spaces, - and a leading + only.")]
+    public string? Phone { get; set; }
+
+    [StringLength(100, MinimumLength = 8, ErrorMessage = Rules.PasswordLengthMessage)]
+    [RegularExpression(Rules.PasswordPattern, ErrorMessage = Rules.PasswordMessage)]
+    [DataType(DataType.Password)]
+    public string Password { get; set; }
+
+    [Compare("Password", ErrorMessage = "Passwords do not match.")]
+    [DataType(DataType.Password)]
+    [Display(Name = "Confirm password")]
+    public string ConfirmPassword { get; set; }
+
+    [StringLength(100)]
+    [DataType(DataType.Password)]
+    [Display(Name = "Staff secret key")]
+    public string SecretKey { get; set; }
+}

@@ -249,4 +249,20 @@ public class Helper(IHttpContextAccessor ct, IConfiguration cfg, IWebHostEnviron
             return false;
         }
     }
-}
+
+
+
+    // Staff self-registration is off unless Staff:RegisterKey is set (Secret.env).
+    public bool StaffRegistrationEnabled => !string.IsNullOrWhiteSpace(cfg["Staff:RegisterKey"]);
+
+    // Constant-time comparison of the submitted key against the configured one.
+    // Both sides are hashed first, so differing lengths leak nothing either.
+    public bool IsStaffKeyValid(string? key)
+    {
+        var real = cfg["Staff:RegisterKey"];
+        if (string.IsNullOrWhiteSpace(real) || string.IsNullOrWhiteSpace(key)) return false;
+
+        return CryptographicOperations.FixedTimeEquals(
+            SHA256.HashData(Encoding.UTF8.GetBytes(key.Trim())),
+            SHA256.HashData(Encoding.UTF8.GetBytes(real.Trim())));
+    } }

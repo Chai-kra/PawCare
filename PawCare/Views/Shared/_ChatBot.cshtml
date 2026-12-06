@@ -1,0 +1,23 @@
+@* Rule based helper, bottom right corner. Answers come from BotController. *@
+<div class="bot-dock">
+    <div class="bot-panel" id="botPanel" hidden>
+        <div class="bot-head">
+            <strong>PawCare Helper</strong>
+            <button type="button" class="bot-close" id="botClose" aria-label="Close chat">&times;</button>
+        </div>
+
+        <div class="bot-log" id="botLog">
+            <div class="bot-bubble bot-from-bot">Hi! Ask me about prices, services, opening hours or booking.</div>
+        </div>
+
+        <form class="bot-form" id="botForm" autocomplete="off">
+            <input id="botInput" type="text" maxlength="200" placeholder="Type a message..." aria-label="Message" />
+            <button type="submit" class="btn btn-primary">Send</button>
+        </form>
+    </div>
+
+    <button type="button" class="bot-launcher" id="botLauncher"
+            aria-expanded="false" aria-controls="botPanel" aria-label="Open chat">
+        <span aria-hidden="true">&#128172;</span>
+    </button>
+</div>

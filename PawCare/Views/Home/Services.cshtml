@@ -3,6 +3,11 @@
 @{
     ViewBag.Title = "Services";
     ViewBag.HideTitle = true;
+    var q = ViewData["Q"] as string ?? "";
+}
+
+@section head {
+    <link rel="stylesheet" href="/css/search.css" asp-append-version="true">
 }
 
 @*menu*@
@@ -16,37 +21,23 @@
     </select>
 </div>
 
-<form class="service-search" method="get" role="search">
-    @Html.TextBox("name", ViewData["ServiceName"] as string ?? "",
+<form class="service-search" method="get" role="search" asp-action="Services"
+      data-search-form data-ajax="true"
+      data-ajax-update="#serviceList" data-ajax-loading="#searchLoading">
+    @Html.TextBox("name", q,
         new { type = "search", autofocus = "", data_trim = "", placeholder = "Search service..." })
     <button type="submit" class="btn-search">Search</button>
+    <span id="searchLoading" class="search-loading">Loading...</span>
 </form>
 
 <p class="lead">Every package includes a gentle brush-out and a check of ears, nails and skin. Prices are a guide and may vary with coat length and size.</p>
 
-<p>@Model.Count() record(s)</p>
-
-@foreach (var s in Model)
-{
-    <section class="menu-group">
-        <h2>@s.Category?.Name</h2>
-        <div class="menu-item">
-            <div>
-                <h3>@s.Name</h3>
-                <p>@s.Description</p>
-            </div>
-            <div class="menu-price">
-                <strong>RM @s.Price</strong>
-                <span>@s.Duration min</span>
-                <form asp-controller="Cart" asp-action="Add" method="post" style="margin:8px 0 0;">
-                    <input type="hidden" name="id" value="@s.Id" />
-                    <input type="hidden" name="from" value="services" />
-                    <button type="submit" class="btn btn-primary btn-book">Book</button>
-                </form>
-            </div>
-        </div>
-    </section>
-}
+<div id="serviceList">
+    @await Html.PartialAsync("_ServiceList", Model)
+</div>
 
 <p class="note">Implement services in database or smn I guess, not sure</p>
 
+@section foot {
+    <script src="/js/search-typing.js" asp-append-version="true"></script>
+}

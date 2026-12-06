@@ -1,10 +1,12 @@
 ﻿@model IEnumerable<PawCare.Models.Product>
 @{
     ViewBag.Title = "Products";
+    var q = ViewData["Q"] as string ?? "";
 }
 
 @section head {
-    <link rel="stylesheet" href="/css/products.css" asp-append-version="true">
+    <link rel="stylesheet" href="/css/product.css" asp-append-version="true">
+    <link rel="stylesheet" href="/css/search.css" asp-append-version="true">
 }
 
 <div class="products-layout">
@@ -24,6 +26,7 @@
         <h2>Price (RM)</h2>
         <form method="get" class="form">
             <input type="hidden" name="categoryId" value="@(ViewData["CategoryId"] as string ?? "")" />
+            <input type="hidden" name="q" value="@q" />
 
             <label for="minPrice">Min</label>
             <input id="minPrice" name="minPrice" type="number" step="0.01" min="0"
@@ -39,25 +42,37 @@
     </aside>
 
     <div class="products-list">
-        <p>@Model.Count() item(s)</p>
 
-        @foreach (var p in Model)
-        {
-            <div class="menu-item">
-                <div>
-                    <h3>@p.Name</h3>
-                    <p>@p.Description</p>
-                    <small>@p.Category?.Name &middot; In stock: @p.Stock</small>
-                </div>
-                <div class="menu-price" style="align-items:flex-end;">
-                    <strong>RM @p.Price.ToString("0.00")</strong>
-                    <form asp-controller="Cart" asp-action="Add" method="post" class="add-cart-form">
-                        <input type="hidden" name="id" value="@p.Id" />
-                        <input type="hidden" name="from" value="products" />
-                        <button type="submit" class="btn btn-primary add-cart-btn">Add to cart</button>
-                    </form>
-                </div>
-            </div>
-        }
+        @* data-ajax: the form posts to Products, the server answers with _ProductList only *@
+        <form class="search-bar" method="get" asp-action="Products"
+              data-search-form data-ajax="true"
+              data-ajax-update="#productList" data-ajax-loading="#searchLoading">
+            <input type="hidden" name="categoryId" value="@(ViewData["CategoryId"] as string ?? "")" />
+            <input type="hidden" name="minPrice" value="@(ViewData["MinPrice"])" />
+            <input type="hidden" name="maxPrice" value="@(ViewData["MaxPrice"])" />
+            <input type="search" name="q" value="@q" autofocus placeholder="Search product..." />
+            <button type="submit" class="btn-search">Search</button>
+            <span id="searchLoading" class="search-loading">Loading...</span>
+        </form>
+
+        <div id="productList">
+            @await Html.PartialAsync("_ProductList", Model)
+        </div>
     </div>
 </div>
+
+@* 3D preview: one dialog, filled by product-viewer.js *@
+<dialog class="viewer-dialog" id="viewerDialog">
+    <div class="viewer-head">
+        <strong id="viewerName">3D preview</strong>
+        <button type="button" class="viewer-close" data-close aria-label="Close">&times;</button>
+    </div>
+    <model-viewer id="viewerMv" camera-controls auto-rotate shadow-intensity="1" exposure="1"></model-viewer>
+    <p class="viewer-hint">Drag to rotate &middot; scroll to zoom</p>
+</dialog>
+
+@section foot {
+    <script type="module" src="/js/model-viewer.min.js" asp-append-version="true"></script>
+    <script src="/js/product-viewer.js" asp-append-version="true"></script>
+    <script src="/js/search-typing.js" asp-append-version="true"></script>
+}

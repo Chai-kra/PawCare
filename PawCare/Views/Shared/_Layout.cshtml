@@ -28,6 +28,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Roboto:ital,wght@0,100..900;1,100..900&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="/css/app.css" asp-append-version="true">
     <link rel="stylesheet" href="/css/auth.css" asp-append-version="true">
+    <link rel="stylesheet" href="/css/chatbot.css" asp-append-version="true">
     @RenderSection("head", false)
 </head>
 <body>
@@ -54,6 +55,10 @@
                 {
                     <a asp-controller="Booking" asp-action="Menu">My Appointments</a>
                     <a asp-controller="Pet" asp-action="Index">My Pets</a>
+                }
+                else if (User.IsInRole("Staff") || User.IsInRole("Admin"))
+                {
+                    <a asp-controller="Account" asp-action="ChangePassword">Change password</a>
                 }
 
                 @RenderSection("nav", false)
@@ -87,6 +92,8 @@
         </div>
     </header>
     <a asp-controller="Cart" asp-action="Index" class="cart-fab">Cart (@cartCount)</a>
+
+    @await Html.PartialAsync("_ChatBot")
 
     <main id="content" class="@mainClass">
         @if (TempData["Success"] is string success)
@@ -129,6 +136,7 @@
     <script src="/js/jquery.validate.min.js"></script>
     <script src="/js/jquery.validate.unobtrusive.min.js"></script>
     <script src="/js/app.js" asp-append-version="true"></script>
+    <script src="/js/chatbot.js" asp-append-version="true"></script>
     @RenderSection("foot", false)
 </body>
 </html>

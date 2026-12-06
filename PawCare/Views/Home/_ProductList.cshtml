@@ -1,0 +1,47 @@
+@model IEnumerable<PawCare.Models.Product>
+@{
+    var pics = ViewBag.ProductPics as string[] ?? Array.Empty<string>();
+    var models = ViewBag.Models as string[] ?? Array.Empty<string>();
+}
+
+<p class="result-count">@Model.Count() item(s)</p>
+
+@if (!Model.Any())
+{
+    <p class="empty-msg">No product matches your search.</p>
+}
+else
+{
+    foreach (var p in Model)
+    {
+        <div class="menu-item">
+            <div class="menu-main">
+                @if (pics.Contains(p.Id))
+                {
+                    <img class="product-3d" src="/images/products/@(p.Id).png" alt="@p.Name" />
+                }
+                <div>
+                    @if (models.Contains(p.Id))
+                    {
+                        <button type="button" class="product-name js-view-3d"
+                                data-id="@p.Id" data-name="@p.Name">@p.Name</button>
+                    }
+                    else
+                    {
+                        <h3>@p.Name</h3>
+                    }
+                    <p>@p.Description</p>
+                    <small>@p.Category?.Name &middot; In stock: @p.Stock</small>
+                </div>
+            </div>
+            <div class="menu-price" style="align-items:flex-end;">
+                <strong>RM @p.Price.ToString("0.00")</strong>
+                <form asp-controller="Cart" asp-action="Add" method="post" class="add-cart-form">
+                    <input type="hidden" name="id" value="@p.Id" />
+                    <input type="hidden" name="from" value="products" />
+                    <button type="submit" class="btn btn-primary add-cart-btn">Add to cart</button>
+                </form>
+            </div>
+        </div>
+    }
+}

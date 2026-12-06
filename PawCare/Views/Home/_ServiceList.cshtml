@@ -1,0 +1,35 @@
+@model IEnumerable<PawCare.Models.ServicePackage>
+
+<p class="result-count">@Model.Count() record(s)</p>
+
+@if (!Model.Any())
+{
+    <p class="empty-msg">No service matches your search.</p>
+}
+else
+{
+    foreach (var group in Model.GroupBy(s => s.Category?.Name ?? "Other"))
+    {
+        <section class="menu-group">
+            <h2>@group.Key</h2>
+            @foreach (var s in group)
+            {
+                <div class="menu-item">
+                    <div>
+                        <h3>@s.Name</h3>
+                        <p>@s.Description</p>
+                    </div>
+                    <div class="menu-price">
+                        <strong>RM @s.Price</strong>
+                        <span>@s.Duration min</span>
+                        <form asp-controller="Cart" asp-action="Add" method="post" style="margin:8px 0 0;">
+                            <input type="hidden" name="id" value="@s.Id" />
+                            <input type="hidden" name="from" value="services" />
+                            <button type="submit" class="btn btn-primary btn-book">Book</button>
+                        </form>
+                    </div>
+                </div>
+            }
+        </section>
+    }
+}

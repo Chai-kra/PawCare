@@ -1,0 +1,54 @@
+/* Search box shared by Products and Services */
+
+.search-bar,
+.service-search {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0 0 16px;
+}
+
+.search-bar input[type="search"],
+.service-search input[type="search"] {
+    flex: 1 1 auto;
+    padding: 8px 10px;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+    font: inherit;
+}
+
+.search-bar input[type="search"]:focus,
+.service-search input[type="search"]:focus {
+    outline: 2px solid #0a7ea4;
+    outline-offset: 1px;
+}
+
+.btn-search {
+    padding: 8px 16px;
+    border: 1px solid #0a7ea4;
+    border-radius: 6px;
+    background: #0a7ea4;
+    color: #fff;
+    font: inherit;
+    cursor: pointer;
+}
+
+.btn-search:hover {
+    background: #086a89;
+}
+
+.result-count {
+    font-weight: 600;
+    margin: 8px 0;
+}
+
+.empty-msg {
+    color: #666;
+    padding: 12px 0;
+}
+
+.search-loading {
+    display: none;
+    color: #666;
+    font-size: .85rem;
+}

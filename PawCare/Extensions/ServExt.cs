@@ -1,5 +1,6 @@
 ﻿using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.StaticFiles;
 using PawCare.Services;
 using Stripe;
 
@@ -34,10 +35,20 @@ public static class ServExt
     public static WebApplication UsePawCare(this WebApplication app)
     {
         using (var scope = app.Services.CreateScope())
-            scope.ServiceProvider.GetRequiredService<Database>().Database.Migrate();
+        {
+            var db = scope.ServiceProvider.GetRequiredService<Database>();
+            db.Database.Migrate();
+            db.SeedCatalogue();         // sample products, only on an empty table
+        }
 
         app.UseHttpsRedirection();
-        app.UseStaticFiles();
+
+        // .glb needs a model/... content type, otherwise the 3D viewer gets a 404
+        var types = new FileExtensionContentTypeProvider();
+        types.Mappings[".glb"] = "model/gltf-binary";
+        types.Mappings[".gltf"] = "model/gltf+json";
+        app.UseStaticFiles(new StaticFileOptions { ContentTypeProvider = types });
+
         app.UseSession();
         app.UseAuthentication();
         app.UseAuthorization();

@@ -1,6 +1,8 @@
+using PawCare.Extensions;
+
 namespace PawCare.Controllers;
 
-public class HomeController(Database db) : Controller
+public class HomeController(Database db, IWebHostEnvironment env) : Controller
 {
     // GET: Home/Index
     public IActionResult Index()
@@ -12,29 +14,42 @@ public class HomeController(Database db) : Controller
     public IActionResult Services(string? name)
     {
         name = name?.Trim() ?? "";
+
         var services = db.ServicePackages
             .Include(s => s.Category)
-            .Where(s => s.Name.Contains(name))
+            .Where(s => s.Name.Contains(name)
+                     || (s.Description != null && s.Description.Contains(name)))
             .OrderBy(s => s.CategoryId)
             .ThenBy(s => s.Name)
             .ToList();
 
-        ViewData["ServiceName"] = name;
+        ViewData["Q"] = name;
+
+        // ajax
+        if (Request.IsAjax())
+            return PartialView("_ServiceList", services);
+
         return View(services);
     }
 
     // GET: Home/Products
-    public IActionResult Products(string? categoryId, decimal? minPrice, decimal? maxPrice)
+    public IActionResult Products(string? q, string? categoryId, decimal? minPrice, decimal? maxPrice)
     {
-        var q = db.Products.Include(p => p.Category).AsQueryable();
+        q = q?.Trim() ?? "";
 
+        var query = db.Products.Include(p => p.Category).AsQueryable();
+
+        if (!string.IsNullOrEmpty(q))
+            query = query.Where(p => p.Name.Contains(q)
+                                  || (p.Description != null && p.Description.Contains(q)));
         if (!string.IsNullOrEmpty(categoryId))
-            q = q.Where(p => p.CategoryId == categoryId);
+            query = query.Where(p => p.CategoryId == categoryId);
         if (minPrice.HasValue)
-            q = q.Where(p => p.Price >= minPrice.Value);
+            query = query.Where(p => p.Price >= minPrice.Value);
         if (maxPrice.HasValue)
-            q = q.Where(p => p.Price <= maxPrice.Value);
+            query = query.Where(p => p.Price <= maxPrice.Value);
 
+        ViewData["Q"] = q;
         ViewData["CategoryId"] = categoryId;
         ViewData["MinPrice"] = minPrice;
         ViewData["MaxPrice"] = maxPrice;
@@ -42,8 +57,14 @@ public class HomeController(Database db) : Controller
                                .Where(c => c.Products.Any())
                                .OrderBy(c => c.Id)
                                .ToList();
+        LoadProductAssets();
 
-        return View(q.OrderBy(p => p.Price).ToList());
+        var list = query.OrderBy(p => p.Price).ToList();
+
+        if (Request.IsAjax())
+            return PartialView("_ProductList", list);
+
+        return View(list);
     }
 
     // GET: Home/About
@@ -56,5 +77,23 @@ public class HomeController(Database db) : Controller
     public IActionResult Contact()
     {
         return View();
+    }
+
+    // Product id -> file name maps, used by _ProductList for the thumbnail and the 3D button.
+    private void LoadProductAssets()
+    {
+        ViewBag.ProductPics = FileIds("images/products", ".png");
+        ViewBag.Models = FileIds("models", ".glb");
+    }
+
+    private string[] FileIds(string folder, string ext)
+    {
+        var dir = Path.Combine(env.WebRootPath, folder);
+        if (!Directory.Exists(dir))
+            return [];
+
+        return Directory.GetFiles(dir, "*" + ext)
+                        .Select(f => Path.GetFileNameWithoutExtension(f)!)
+                        .ToArray();
     }
 }
