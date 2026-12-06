@@ -12,7 +12,8 @@ public enum AppointmentStatus
     Confirmed = 1, //paid
     Completed = 2, //visit done
     Cancelled = 3,
-    NoShow = 4
+    NoShow = 4,
+    Expired = 5
 }
 
 // ERD: Appointment (fk customerId, fk StaffId, fk PetId, DateTime, fk Service package)
