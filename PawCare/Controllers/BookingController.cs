@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
 using PawCare.Models;
 using PawCare.Services;
+using SixLabors.ImageSharp.Processing;
 using Stripe;
 using System.Security.Claims;
 
@@ -83,6 +84,11 @@ public class BookingController : Controller
             pet = await db.Pets.FirstOrDefaultAsync(p => p.Id == vm.PetId && p.CustomerId == CustomerId);
             if (pet == null)
                 ModelState.AddModelError("PetId", "Please choose one of your own pets.");
+
+            var holdCutoff = DateTime.Now.AddMinutes(-BookingRules.HoldMinutes);
+            var openHolds = await db.Appointments.CountAsync(a => a.CustomerId == CustomerId && a.Status == AppointmentStatus.PendingPayment && a.CreatedAt >= holdCutoff);
+            if (openHolds >= BookingRules.MaxOpenHolds)
+                ModelState.AddModelError("", $"You already have {openHolds} unpaid bookings. Please pay or cancel one first, or wait for it to expire (15 minutes).");
         }
 
         if (ModelState.IsValid)

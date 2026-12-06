@@ -27,6 +27,7 @@ public static class ServExt
         services.AddScoped<PaymentService>();
         services.AddSingleton<IEmailService, SmtpEmailService>();
         services.AddHostedService<ExpiredHoldsService>();
+
         return services;
     }
 

@@ -7,7 +7,7 @@ public static class BookingRules
     public const int MaxAdvanceDays = 60; // cannot book more than 60 days ahead
     public const int HoldMinutes = 15; // an unpaid booking holds the slot for 15 minutes only
     public const int MinCancelHours = 24; // customer can cancel only if appointment is more than 24 hours away
-
+    public const int MaxOpenHolds = 3; //max unpaid bookings a customer can register
    
     public static bool IsOpen(DateTime date)
     {
