@@ -1,0 +1,65 @@
+﻿@model StaffRegisterVM
+@inject Helper hp
+@{
+    ViewBag.Title = "Staff registration";
+    ViewBag.HideTitle = true;
+}
+
+<div class="register-container">
+    <h2>Staff Registration</h2>
+
+    @if (!hp.StaffRegistrationEnabled)
+    {
+        <div class="alert alert-error">Staff registration is not available.</div>
+    }
+    else
+    {
+        <div asp-validation-summary="ModelOnly" class="alert alert-error"></div>
+
+        <form asp-action="StaffRegister" method="post">
+            <div class="form-group">
+                <label asp-for="Name"></label>
+                <input asp-for="Name" class="register-controller" placeholder="Enter Full Name" autocomplete="name" />
+                <span asp-validation-for="Name" class="error-message"></span>
+            </div>
+
+            <div class="form-group">
+                <label asp-for="Email"></label>
+                <input asp-for="Email" class="register-controller" placeholder="Enter Email" autocomplete="email" />
+                <span asp-validation-for="Email" class="error-message"></span>
+            </div>
+
+            <div class="form-group">
+                <label asp-for="Phone"></label>
+                <input asp-for="Phone" class="register-controller" placeholder="+60 12-345 6789" autocomplete="tel" />
+                <p class="hint">Optional. 8 to 14 digits, with an optional leading +.</p>
+                <span asp-validation-for="Phone" class="error-message"></span>
+            </div>
+
+            <div class="form-group">
+                <label asp-for="Password"></label>
+                <input asp-for="Password" class="register-controller" placeholder="Enter Password" autocomplete="new-password" />
+                <p class="hint">At least 8 characters, with a letter and a number.</p>
+                <span asp-validation-for="Password" class="error-message"></span>
+            </div>
+
+            <div class="form-group">
+                <label asp-for="ConfirmPassword"></label>
+                <input asp-for="ConfirmPassword" class="register-controller" placeholder="Confirm Password" autocomplete="new-password" />
+                <span asp-validation-for="ConfirmPassword" class="error-message"></span>
+            </div>
+
+            <div class="form-group">
+                <label asp-for="SecretKey"></label>
+                <input asp-for="SecretKey" class="register-controller" placeholder="Enter Staff Secret Key" autocomplete="off" />
+                <span asp-validation-for="SecretKey" class="error-message"></span>
+            </div>
+
+            <button type="submit" class="btn-login">Register as staff</button>
+        </form>
+    }
+
+    <div class="login-links">
+        <a asp-action="Login">Back to login</a>
+    </div>
+</div>

@@ -55,6 +55,10 @@
                     <a asp-controller="Booking" asp-action="Menu">My Appointments</a>
                     <a asp-controller="Pet" asp-action="Index">My Pets</a>
                 }
+                else if (User.IsInRole("Staff") || User.IsInRole("Admin"))
+                {
+                    <a asp-controller="Account" asp-action="ChangePassword">Change password</a>
+                }
 
                 @RenderSection("nav", false)
             </nav>
