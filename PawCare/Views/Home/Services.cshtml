@@ -2,7 +2,6 @@
 
 @{
     ViewBag.Title = "Services";
-    ViewBag.HideTitle = true;
     var q = ViewData["Q"] as string ?? "";
 }
 
@@ -27,8 +26,6 @@
     </aside>
 
     <div class="products-list">
-
-        <h1 class="page-title">Services</h1>
 
         <form class="service-search" method="get" role="search" asp-action="Services"
               data-search-form data-ajax="true"
