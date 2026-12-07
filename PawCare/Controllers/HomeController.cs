@@ -11,19 +11,33 @@ public class HomeController(Database db, IWebHostEnvironment env) : Controller
     }
 
     // GET: Home/Services
-    public IActionResult Services(string? name)
+    public IActionResult Services(string? name, string? categoryId)
     {
         name = name?.Trim() ?? "";
 
-        var services = db.ServicePackages
+        db.SeedServiceText();
+
+        var query = db.ServicePackages
             .Include(s => s.Category)
-            .Where(s => s.Name.Contains(name)
-                     || (s.Description != null && s.Description.Contains(name)))
-            .OrderBy(s => s.CategoryId)
-            .ThenBy(s => s.Name)
-            .ToList();
+            .AsQueryable();
+
+        if (!string.IsNullOrEmpty(name))
+            query = query.Where(s => s.Name.Contains(name)
+                                  || (s.Description != null && s.Description.Contains(name)));
+        if (!string.IsNullOrEmpty(categoryId))
+            query = query.Where(s => s.CategoryId == categoryId);
+
+        var services = query.OrderBy(s => s.CategoryId)
+                            .ThenBy(s => s.Name)
+                            .ToList();
 
         ViewData["Q"] = name;
+        ViewData["CategoryId"] = categoryId;
+        ViewBag.Categories = db.Categories
+                               .Where(c => c.ServicePackages.Any())
+                               .OrderBy(c => c.Id)
+                               .ToList();
+        ViewBag.ServicePics = FileIds("images/services", ".jpg");
 
         // ajax
         if (Request.IsAjax())
@@ -57,6 +71,13 @@ public class HomeController(Database db, IWebHostEnvironment env) : Controller
                                .Where(c => c.Products.Any())
                                .OrderBy(c => c.Id)
                                .ToList();
+
+        // slider bounds: 0 .. (highest price rounded up to the next 5)
+        ViewBag.PriceFloor = 0;
+        ViewBag.PriceCeiling = db.Products.Any()
+            ? (int)(Math.Ceiling(db.Products.Max(p => p.Price) / 5m) * 5m)
+            : 50;
+
         LoadProductAssets();
 
         var list = query.OrderBy(p => p.Price).ToList();

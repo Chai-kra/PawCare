@@ -2,6 +2,17 @@
 @{
     ViewBag.Title = "Products";
     var q = ViewData["Q"] as string ?? "";
+
+    // slider bounds and current thumb positions
+    var floor = (int?)ViewBag.PriceFloor ?? 0;
+    var ceil = (int?)ViewBag.PriceCeiling ?? 50;
+    var rawMin = (decimal?)ViewData["MinPrice"];
+    var rawMax = (decimal?)ViewData["MaxPrice"];
+    var lo = rawMin.HasValue ? (int)Math.Floor(rawMin.Value) : floor;
+    var hi = rawMax.HasValue ? (int)Math.Ceiling(rawMax.Value) : ceil;
+    lo = Math.Clamp(lo, floor, ceil - 1);
+    hi = Math.Clamp(hi, floor + 1, ceil);
+    if (lo >= hi) { lo = floor; hi = ceil; }
 }
 
 @section head {
@@ -24,17 +35,23 @@
         </ul>
 
         <h2>Price (RM)</h2>
-        <form method="get" class="form">
+        <form method="get" class="form price-filter" asp-action="Products"
+              data-ajax="true" data-ajax-update="#productList" data-ajax-loading="#searchLoading">
             <input type="hidden" name="categoryId" value="@(ViewData["CategoryId"] as string ?? "")" />
             <input type="hidden" name="q" value="@q" />
 
-            <label for="minPrice">Min</label>
-            <input id="minPrice" name="minPrice" type="number" step="0.01" min="0"
-                   value="@(ViewData["MinPrice"])" />
+            <div class="price-range" data-price-range data-floor="@floor" data-ceil="@ceil">
+                <div class="price-track"><span class="price-fill"></span></div>
+                <input type="range" id="priceMin" name="minPrice"
+                       min="@floor" max="@ceil" step="1" value="@lo" aria-label="Minimum price" />
+                <input type="range" id="priceMax" name="maxPrice"
+                       min="@floor" max="@ceil" step="1" value="@hi" aria-label="Maximum price" />
+            </div>
 
-            <label for="maxPrice">Max</label>
-            <input id="maxPrice" name="maxPrice" type="number" step="0.01" min="0"
-                   value="@(ViewData["MaxPrice"])" />
+            <div class="price-values">
+                <span>RM <b data-price-min-label>@lo</b></span>
+                <span>RM <b data-price-max-label>@hi</b></span>
+            </div>
 
             <button type="submit">Apply</button>
             <a asp-action="Products">Clear</a>
@@ -75,4 +92,5 @@
     <script type="module" src="/js/model-viewer.min.js" asp-append-version="true"></script>
     <script src="/js/product-viewer.js" asp-append-version="true"></script>
     <script src="/js/search-typing.js" asp-append-version="true"></script>
+    <script src="/js/price-range.js" asp-append-version="true"></script>
 }

@@ -36,4 +36,35 @@ public static class SeedExt
 
         db.SaveChanges();
     }
+
+    /// <summary>
+    /// The migrations insert the three service packages with a NULL description.
+    /// This fills the empty text once, so the Services page has something to show
+    /// on both the current database and a fresh one. Rows that already have text
+    /// are left alone.
+    /// </summary>
+    public static void SeedServiceText(this Database db)
+    {
+        var text = new Dictionary<string, string>
+        {
+            ["SP00001"] = "Warm bath with gentle shampoo, a full blow-dry and brush-out. Good for routine upkeep every 4 to 6 weeks.",
+            ["SP00002"] = "Bath, haircut and style with clipper and scissors, plus ear, nail and paw care. Suits long or curly coats.",
+            ["SP00003"] = "Relaxing spa soak with nail trim, ear clean and a paw balm finish. A gentle add-on for senior or anxious pets.",
+        };
+
+        var changed = false;
+
+        foreach (var pair in text)
+        {
+            var pkg = db.ServicePackages.FirstOrDefault(p => p.Id == pair.Key);
+            if (pkg != null && string.IsNullOrWhiteSpace(pkg.Description))
+            {
+                pkg.Description = pair.Value;
+                changed = true;
+            }
+        }
+
+        if (changed)
+            db.SaveChanges();
+    }
 }

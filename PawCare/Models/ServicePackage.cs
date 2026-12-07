@@ -15,7 +15,7 @@ public class ServicePackage
     public String? Description { get; set; }
     [Column(TypeName = "decimal(8, 2)")]
     public decimal Price { get; set; }
-    public int Duration { get; set; } //minutes
+    public int Duration { get; set; }
     [Required, MaxLength(4)]
     public string CategoryId { get; set; }
     public Category Category { get; set; } 

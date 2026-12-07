@@ -1,6 +1,10 @@
 @model IEnumerable<PawCare.Models.ServicePackage>
 
-<p class="result-count">@Model.Count() record(s)</p>
+@{
+    var pics = ViewBag.ServicePics as string[] ?? [];
+}
+
+<p class="result-count">@Model.Count() service(s)</p>
 
 @if (!Model.Any())
 {
@@ -15,9 +19,18 @@ else
             @foreach (var s in group)
             {
                 <div class="menu-item">
-                    <div>
-                        <h3>@s.Name</h3>
-                        <p>@s.Description</p>
+                    <div class="menu-main">
+                        @if (pics.Contains(s.Id))
+                        {
+                            <button type="button" class="service-photo" data-photo="@s.Id" data-title="@s.Name"
+                                    title="View photo">
+                                <img src="/images/services/@(s.Id).jpg" alt="@s.Name" asp-append-version="true" />
+                            </button>
+                        }
+                        <div>
+                            <h3>@s.Name</h3>
+                            <p>@s.Description</p>
+                        </div>
                     </div>
                     <div class="menu-price">
                         <strong>RM @s.Price</strong>

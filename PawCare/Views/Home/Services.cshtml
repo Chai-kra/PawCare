@@ -7,37 +7,58 @@
 }
 
 @section head {
+    <link rel="stylesheet" href="/css/product.css" asp-append-version="true">
     <link rel="stylesheet" href="/css/search.css" asp-append-version="true">
 }
 
-@*menu*@
-<div class="page-head">
-    <h1 class="page-title">Services</h1>
-    <select id="category">
-        <option value="">   - All Categories -   </option>
-        <option>Baths and spa</option>
-        <option>Cuts and styling</option>
-        <option>Hygiene and health</option>
-    </select>
+<div class="products-layout">
+
+    <aside class="products-sidebar">
+        <h2>Categories</h2>
+        <ul class="products-cats">
+            <li><a asp-action="Services">All</a></li>
+            @foreach (var c in ViewBag.Categories)
+            {
+                <li>
+                    <a asp-action="Services" asp-route-categoryId="@c.Id">@c.Name</a>
+                </li>
+            }
+        </ul>
+    </aside>
+
+    <div class="products-list">
+
+        <h1 class="page-title">Services</h1>
+
+        <form class="service-search" method="get" role="search" asp-action="Services"
+              data-search-form data-ajax="true"
+              data-ajax-update="#serviceList" data-ajax-loading="#searchLoading">
+            <input type="hidden" name="categoryId" value="@(ViewData["CategoryId"] as string ?? "")" />
+            @Html.TextBox("name", q,
+                new { type = "search", autofocus = "", data_trim = "", placeholder = "Search service..." })
+            <button type="submit" class="btn-search">Search</button>
+            <span id="searchLoading" class="search-loading">Loading...</span>
+        </form>
+
+        <p class="lead">Every package includes a gentle brush-out and a check of ears, nails and skin. Prices are a guide and may vary with coat length and size.</p>
+
+        <div id="serviceList">
+            @await Html.PartialAsync("_ServiceList", Model)
+        </div>
+
+    </div>
 </div>
 
-<form class="service-search" method="get" role="search" asp-action="Services"
-      data-search-form data-ajax="true"
-      data-ajax-update="#serviceList" data-ajax-loading="#searchLoading">
-    @Html.TextBox("name", q,
-        new { type = "search", autofocus = "", data_trim = "", placeholder = "Search service..." })
-    <button type="submit" class="btn-search">Search</button>
-    <span id="searchLoading" class="search-loading">Loading...</span>
-</form>
-
-<p class="lead">Every package includes a gentle brush-out and a check of ears, nails and skin. Prices are a guide and may vary with coat length and size.</p>
-
-<div id="serviceList">
-    @await Html.PartialAsync("_ServiceList", Model)
-</div>
-
-<p class="note">Implement services in database or smn I guess, not sure</p>
+<dialog id="photoDialog" class="viewer-dialog">
+    <div class="viewer-head">
+        <h2 data-photo-title></h2>
+        <button type="button" class="viewer-close" data-photo-close>×</button>
+    </div>
+    <img id="photoBox" alt="" />
+    <p class="viewer-hint">Click the dark area or the × to close.</p>
+</dialog>
 
 @section foot {
     <script src="/js/search-typing.js" asp-append-version="true"></script>
+    <script src="/js/service-photo.js" asp-append-version="true"></script>
 }
