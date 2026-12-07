@@ -1,0 +1,53 @@
+﻿@model List<CustomerRowVM>
+@{
+    ViewBag.Title = "Customers";
+    ViewBag.HideTitle = true;
+}
+
+<div class="mg-head">
+    <h1 class="page-title" style="margin:0">Customers</h1>
+    <a class="btn btn-primary" asp-action="Create">Add customer</a>
+</div>
+
+<div class="mg-toolbar">
+    <form method="get">
+        <input class="mg-input" type="search" name="q" value="@(ViewData["Q"])" placeholder="Search name, email, phone, ID..." />
+        <button class="btn btn-outline" type="submit">Search</button>
+        <a asp-action="Index">Clear</a>
+    </form>
+</div>
+
+@if (!Model.Any())
+{
+    <p class="mg-empty">No customers found.</p>
+}
+else
+{
+    <div class="mg-table-wrap">
+        <table class="mg-table">
+            <thead><tr><th>ID</th><th>Name</th><th>Email</th><th>Phone</th><th>Verified</th><th>Pets</th><th>Appointments</th><th></th></tr></thead>
+            <tbody>
+                @foreach (var c in Model)
+                {
+                    <tr>
+                        <td>@c.Id</td>
+                        <td>@c.Name</td>
+                        <td>@c.Email</td>
+                        <td>@(string.IsNullOrEmpty(c.Phone) ? "-" : c.Phone)</td>
+                        <td>@(c.EmailConfirmed ? "Yes" : "No")</td>
+                        <td><a asp-controller="ManagePets" asp-action="Index" asp-route-customerId="@c.Id">@c.PetCount</a></td>
+                        <td><a asp-controller="ManageAppointments" asp-action="Index" asp-route-customerId="@c.Id">@c.AppointmentCount</a></td>
+                        <td>
+                            <div class="mg-actions">
+                                <a asp-action="Edit" asp-route-id="@c.Id">Edit</a>
+                                <form asp-action="Delete" asp-route-id="@c.Id" method="post" onsubmit="return confirm('Delete this customer and their pets?');">
+                                    <button type="submit" class="mg-link-danger">Delete</button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}

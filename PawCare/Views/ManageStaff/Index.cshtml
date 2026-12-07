@@ -1,0 +1,41 @@
+﻿@model List<Staff>
+@{
+    ViewBag.Title = "Staff";
+    ViewBag.HideTitle = true;
+    var me = ViewData["Me"] as string;
+}
+
+<div class="mg-head">
+    <h1 class="page-title" style="margin:0">Staff</h1>
+    <a class="btn btn-primary" asp-action="Create">Add staff</a>
+</div>
+
+<div class="mg-table-wrap">
+    <table class="mg-table">
+        <thead><tr><th>ID</th><th>Name</th><th>Email</th><th>Phone</th><th>Role</th><th>Can log in</th><th></th></tr></thead>
+        <tbody>
+            @foreach (var s in Model)
+            {
+                <tr>
+                    <td>@s.Id</td>
+                    <td>@s.Name @(s.Id == me ? "(you)" : "")</td>
+                    <td>@s.Email</td>
+                    <td>@(string.IsNullOrEmpty(s.Phone) ? "-" : s.Phone)</td>
+                    <td>@s.Role</td>
+                    <td>@(string.IsNullOrEmpty(s.PasswordHash) ? "No password set" : "Yes")</td>
+                    <td>
+                        <div class="mg-actions">
+                            <a asp-action="Edit" asp-route-id="@s.Id">Edit</a>
+                            @if (s.Id != me)
+                            {
+                                <form asp-action="Delete" asp-route-id="@s.Id" method="post" onsubmit="return confirm('Delete this staff account?');">
+                                    <button type="submit" class="mg-link-danger">Delete</button>
+                                </form>
+                            }
+                        </div>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

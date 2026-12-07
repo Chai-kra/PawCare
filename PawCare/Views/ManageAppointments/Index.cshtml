@@ -1,0 +1,64 @@
+﻿@model List<AppointmentRowVM>
+@{
+    ViewBag.Title = "Appointments";
+    ViewBag.HideTitle = true;
+    var selected = ViewData["Status"] as AppointmentStatus?;
+}
+
+<div class="mg-head">
+    <h1 class="page-title" style="margin:0">Appointments</h1>
+    <a class="btn btn-primary" asp-action="Create">New appointment</a>
+</div>
+
+<div class="mg-toolbar">
+    <form method="get">
+        <input type="hidden" name="customerId" value="@(ViewData["CustomerId"])" />
+        <input class="mg-input" type="search" name="q" value="@(ViewData["Q"])" placeholder="ID, customer, pet or staff..." />
+        <select name="status" class="mg-input">
+            <option value="">All statuses</option>
+            @foreach (var s in Enum.GetValues<AppointmentStatus>())
+            {
+                <option value="@s" selected="@(selected == s)">@s</option>
+            }
+        </select>
+        <input class="mg-input" type="date" name="from" value="@(ViewData["From"])" title="From" />
+        <input class="mg-input" type="date" name="to" value="@(ViewData["To"])" title="To" />
+        <button class="btn btn-outline" type="submit">Filter</button>
+        <a asp-action="Index">Clear</a>
+    </form>
+</div>
+
+@if (!Model.Any())
+{
+    <p class="mg-empty">No appointments found.</p>
+}
+else
+{
+    <div class="mg-table-wrap">
+        <table class="mg-table">
+            <thead><tr><th>ID</th><th>When</th><th>Customer</th><th>Pet</th><th>Service</th><th>Staff</th><th class="mg-num">Price</th><th>Status</th><th></th></tr></thead>
+            <tbody>
+                @foreach (var a in Model)
+                {
+                    <tr>
+                        <td>@a.Id</td>
+                        <td>@a.StartTime.ToString("ddd, dd MMM yyyy h:mm tt")</td>
+                        <td>@a.CustomerName</td>
+                        <td>@a.PetName</td>
+                        <td>@a.Service</td>
+                        <td>@a.StaffName</td>
+                        <td class="mg-num">RM @a.Price.ToString("0.00")</td>
+                        <td><span class="bk-badge bk-@a.Status.ToString().ToLower()">@a.Status</span></td>
+                        <td>
+                            <div class="mg-actions">
+                                <a asp-action="Details" asp-route-id="@a.Id">View</a>
+                                <a asp-action="Edit" asp-route-id="@a.Id">Edit</a>
+                            </div>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    <p class="hint">Showing up to 300 most recent matches.</p>
+}

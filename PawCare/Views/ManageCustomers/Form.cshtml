@@ -1,0 +1,42 @@
+﻿@model CustomerFormVM
+@{
+    var isNew = Model.Id == null;
+    ViewBag.Title = isNew ? "Add customer" : "Edit customer";
+}
+
+<form asp-action="@(isNew ? "Create" : "Edit")" method="post" class="mg-form">
+    <input asp-for="Id" type="hidden" />
+    <div asp-validation-summary="ModelOnly" class="alert alert-error"></div>
+
+    <div class="form-group">
+        <label asp-for="Name"></label>
+        <input asp-for="Name" class="mg-input" autocomplete="off" />
+        <span asp-validation-for="Name" class="error-message"></span>
+    </div>
+    <div class="form-group">
+        <label asp-for="Email"></label>
+        <input asp-for="Email" class="mg-input" autocomplete="off" />
+        <span asp-validation-for="Email" class="error-message"></span>
+    </div>
+    <div class="form-group">
+        <label asp-for="Phone"></label>
+        <input asp-for="Phone" class="mg-input" placeholder="+60 12-345 6789" />
+        <p class="hint">Optional. 8 to 14 digits, with an optional leading +.</p>
+        <span asp-validation-for="Phone" class="error-message"></span>
+    </div>
+    <div class="form-group">
+        <label asp-for="Password">@(isNew ? "Password" : "New password (leave blank to keep)")</label>
+        <input asp-for="Password" class="mg-input" autocomplete="new-password" />
+        <p class="hint">At least 8 characters, with a letter and a number.</p>
+        <span asp-validation-for="Password" class="error-message"></span>
+    </div>
+    <div class="form-group form-check">
+        <input asp-for="EmailConfirmed" type="checkbox" />
+        <label asp-for="EmailConfirmed"></label>
+    </div>
+
+    <div class="bk-actions">
+        <button type="submit" class="btn btn-primary">Save</button>
+        <a asp-action="Index" class="btn btn-outline">Cancel</a>
+    </div>
+</form>

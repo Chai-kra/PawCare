@@ -1,0 +1,49 @@
+﻿@model DashboardVM
+@{
+    ViewBag.Title = "Management dashboard";
+}
+
+<div class="mg-stats">
+    <a class="mg-stat" asp-controller="ManageAppointments" asp-action="Index" asp-route-from="@DateTime.Today.ToString("yyyy-MM-dd")" asp-route-to="@DateTime.Today.ToString("yyyy-MM-dd")">
+        <strong>@Model.TodayAppointments</strong><span>Appointments today</span>
+    </a>
+    <a class="mg-stat" asp-controller="ManageAppointments" asp-action="Index" asp-route-status="PendingPayment">
+        <strong>@Model.PendingPayments</strong><span>Awaiting payment</span>
+    </a>
+    <div class="mg-stat"><strong>RM @Model.RevenueThisMonth.ToString("0.00")</strong><span>Paid this month</span></div>
+    <a class="mg-stat" asp-controller="ManageCustomers" asp-action="Index"><strong>@Model.Customers</strong><span>Customers</span></a>
+    <a class="mg-stat" asp-controller="ManagePets" asp-action="Index"><strong>@Model.Pets</strong><span>Pets</span></a>
+    <a class="mg-stat" asp-controller="ManageStaff" asp-action="Index"><strong>@Model.Staff</strong><span>Staff</span></a>
+</div>
+
+<div class="mg-head">
+    <h2>Upcoming appointments</h2>
+    <a class="btn btn-primary" asp-controller="ManageAppointments" asp-action="Create">New appointment</a>
+</div>
+
+@if (!Model.Next.Any())
+{
+    <p class="mg-empty">No upcoming appointments.</p>
+}
+else
+{
+    <div class="mg-table-wrap">
+        <table class="mg-table">
+            <thead><tr><th>When</th><th>Customer</th><th>Pet</th><th>Service</th><th>Staff</th><th>Status</th><th></th></tr></thead>
+            <tbody>
+                @foreach (var a in Model.Next)
+                {
+                    <tr>
+                        <td>@a.StartTime.ToString("ddd, dd MMM yyyy h:mm tt")</td>
+                        <td>@a.CustomerName</td>
+                        <td>@a.PetName</td>
+                        <td>@a.Service</td>
+                        <td>@a.StaffName</td>
+                        <td><span class="bk-badge bk-@a.Status.ToString().ToLower()">@a.Status</span></td>
+                        <td><a asp-controller="ManageAppointments" asp-action="Details" asp-route-id="@a.Id">View</a></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}

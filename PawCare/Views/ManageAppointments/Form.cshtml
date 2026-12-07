@@ -1,0 +1,82 @@
+﻿@model AppointmentFormVM
+@{
+    var isNew = Model.Id == null;
+    ViewBag.Title = isNew ? "New appointment" : "Edit appointment " + Model.Id;
+    var startValue = Model.StartTime?.ToString("yyyy-MM-ddTHH:mm") ?? "";
+}
+
+<form asp-action="@(isNew ? "Create" : "Edit")" method="post" class="mg-form">
+    <input asp-for="Id" type="hidden" />
+    <div asp-validation-summary="ModelOnly" class="alert alert-error"></div>
+
+    <div class="form-group">
+        <label asp-for="PetId"></label>
+        @if (isNew)
+        {
+            <select asp-for="PetId" asp-items="Model.Pets" class="mg-input">
+                <option value="">-- Choose pet (owner shown) --</option>
+            </select>
+            <span asp-validation-for="PetId" class="error-message"></span>
+        }
+        else
+        {
+            <input asp-for="PetId" type="hidden" />
+            <div class="mg-readonly">@Model.PetLabel</div>
+        }
+    </div>
+
+    <div class="form-group">
+        <label asp-for="ServicePackageId"></label>
+        @if (isNew)
+        {
+            <select asp-for="ServicePackageId" asp-items="Model.Packages" class="mg-input">
+                <option value="">-- Choose service --</option>
+            </select>
+            <span asp-validation-for="ServicePackageId" class="error-message"></span>
+        }
+        else
+        {
+            <input asp-for="ServicePackageId" type="hidden" />
+            <div class="mg-readonly">@Model.PackageLabel</div>
+        }
+    </div>
+
+    <div class="mg-grid-2">
+        <div class="form-group">
+            <label asp-for="StartTime"></label>
+            <input name="StartTime" id="StartTime" type="datetime-local" value="@startValue" class="mg-input" step="900" />
+            <span asp-validation-for="StartTime" class="error-message"></span>
+        </div>
+        <div class="form-group">
+            <label asp-for="StaffId"></label>
+            <select asp-for="StaffId" asp-items="Model.Staff" class="mg-input">
+                <option value="">-- Choose staff --</option>
+            </select>
+            <span asp-validation-for="StaffId" class="error-message"></span>
+        </div>
+    </div>
+
+    <div class="form-group">
+        <label asp-for="Status"></label>
+        <select asp-for="Status" asp-items="Html.GetEnumSelectList<AppointmentStatus>()" class="mg-input"></select>
+        <p class="hint">Pending payment bookings expire automatically after @BookingRules.HoldMinutes minutes. Cancelling refunds a paid booking.</p>
+        <span asp-validation-for="Status" class="error-message"></span>
+    </div>
+
+    <div class="form-group">
+        <label asp-for="Notes"></label>
+        <textarea asp-for="Notes" class="mg-input" rows="3"></textarea>
+        <span asp-validation-for="Notes" class="error-message"></span>
+    </div>
+
+    <div class="form-group">
+        <label asp-for="CancelReason"></label>
+        <input asp-for="CancelReason" class="mg-input" placeholder="Only used when the status is Cancelled" />
+        <span asp-validation-for="CancelReason" class="error-message"></span>
+    </div>
+
+    <div class="bk-actions">
+        <button type="submit" class="btn btn-primary">Save</button>
+        <a asp-action="@(isNew ? "Index" : "Details")" asp-route-id="@Model.Id" class="btn btn-outline">Cancel</a>
+    </div>
+</form>

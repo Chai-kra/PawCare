@@ -1,0 +1,50 @@
+﻿@model ManageAppointmentDetailVM
+@{
+    ViewBag.Title = "Appointment " + Model.Id;
+}
+
+<div class="panel">
+    <dl class="bk-dl">
+        <dt>Status</dt>
+        <dd><span class="bk-badge bk-@Model.Status.ToString().ToLower()">@Model.Status</span></dd>
+        <dt>Date</dt>
+        <dd>@Model.StartTime.ToString("dddd, dd MMM yyyy")</dd>
+        <dt>Time</dt>
+        <dd>@Model.StartTime.ToString("h:mm tt") &ndash; @Model.EndTime.ToString("h:mm tt")</dd>
+        <dt>Customer</dt>
+        <dd>
+            <a asp-controller="ManageCustomers" asp-action="Edit" asp-route-id="@Model.CustomerId">@Model.CustomerName</a>
+            (@Model.CustomerEmail@(string.IsNullOrEmpty(Model.CustomerPhone) ? "" : ", " + Model.CustomerPhone))
+        </dd>
+        <dt>Pet</dt>
+        <dd>@Model.PetName</dd>
+        <dt>Service</dt>
+        <dd>@Model.Service (@Model.Duration min)</dd>
+        <dt>Handled by</dt>
+        <dd>@Model.StaffName</dd>
+        <dt>Price</dt>
+        <dd>RM @Model.Price.ToString("0.00")</dd>
+        <dt>Payment</dt>
+        <dd>@(Model.PaymentStatus?.ToString() ?? "No payment recorded")</dd>
+        <dt>Created</dt>
+        <dd>@Model.CreatedAt.ToString("dd MMM yyyy, h:mm tt")</dd>
+        @if (!string.IsNullOrEmpty(Model.Notes))
+        {
+            <dt>Notes</dt>
+            <dd>@Model.Notes</dd>
+        }
+        @if (!string.IsNullOrEmpty(Model.CancelReason))
+        {
+            <dt>Cancel reason</dt>
+            <dd>@Model.CancelReason (@Model.CancelledAt?.ToString("dd MMM yyyy, h:mm tt"))</dd>
+        }
+    </dl>
+</div>
+
+<div class="bk-actions">
+    <a asp-action="Index" class="btn btn-outline">Back</a>
+    <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-primary">Edit</a>
+    <form asp-action="Delete" asp-route-id="@Model.Id" method="post" onsubmit="return confirm('Delete this appointment permanently?');">
+        <button type="submit" class="btn bk-btn-danger">Delete</button>
+    </form>
+</div>

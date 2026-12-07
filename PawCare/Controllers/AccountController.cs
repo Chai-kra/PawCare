@@ -523,7 +523,7 @@ public class AccountController(Database db, Helper hp) : Controller
     // ------------------------------------------------------------ helpers
     // Customers have a dashboard; staff and admins have no dashboard yet, so they go home.
     private IActionResult RedirectToLanding(bool isCustomer) =>
-        isCustomer ? RedirectToAction("Index") : RedirectToAction("Index", "Home");
+        isCustomer ? RedirectToAction("Index") : RedirectToAction("Index", "Manage");
 
     // An email is taken if either table has it (login searches both).
     private bool EmailTaken(string email) =>

@@ -1,0 +1,59 @@
+﻿@model List<Pet>
+@{
+    ViewBag.Title = "Pets";
+    ViewBag.HideTitle = true;
+    var customerId = ViewData["CustomerId"] as string;
+    var customerName = ViewData["CustomerName"] as string;
+}
+
+<div class="mg-head">
+    <h1 class="page-title" style="margin:0">Pets@(customerName != null ? " of " + customerName : "")</h1>
+    <a class="btn btn-primary" asp-action="Create" asp-route-customerId="@customerId">Add pet</a>
+</div>
+
+<div class="mg-toolbar">
+    <form method="get">
+        <input type="hidden" name="customerId" value="@customerId" />
+        <input class="mg-input" type="search" name="q" value="@(ViewData["Q"])" placeholder="Search pet, breed or owner..." />
+        <button class="btn btn-outline" type="submit">Search</button>
+        <a asp-action="Index">Clear</a>
+    </form>
+</div>
+
+@if (!Model.Any())
+{
+    <p class="mg-empty">No pets found.</p>
+}
+else
+{
+    <div class="mg-table-wrap">
+        <table class="mg-table">
+            <thead><tr><th>Photos</th><th>ID</th><th>Name</th><th>Type</th><th>Gender</th><th>Breed</th><th>Owner</th><th></th></tr></thead>
+            <tbody>
+                @foreach (var p in Model)
+                {
+                    <tr>
+                        <td>@foreach (var ph in p.Photos) {
+                            <img class="mg-thumb" src="/pets/@ph.FileName" alt="@p.Name" />
+                        }
+                    </td>
+                    <td>@p.Id</td>
+                    <td>@p.Name</td>
+                    <td>@p.Type</td>
+                    <td>@p.Gender</td>
+                    <td>@p.Breed</td>
+                    <td><a asp-controller="ManageCustomers" asp-action="Edit" asp-route-id="@p.CustomerId">@p.Customer.Name</a></td>
+                    <td>
+                        <div class="mg-actions">
+                            <a asp-action="Edit" asp-route-id="@p.Id">Edit</a>
+                            <form asp-action="Delete" asp-route-id="@p.Id" method="post" onsubmit="return confirm('Delete this pet?');">
+                                <button type="submit" class="mg-link-danger">Delete</button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+}
