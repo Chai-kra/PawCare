@@ -1,5 +1,8 @@
 ﻿namespace PawCare.Controllers;
 
+//I dont know how to combine the 4 management controllers into one but still have seperate pages 
+//So 4 controllers it is
+
 [Authorize(Roles = AppRoles.StaffOrAdmin)]
 public class ManageController(Database db) : Controller
 {

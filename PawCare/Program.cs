@@ -11,6 +11,8 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Configuration.AddSecretsEnv(builder.Environment.ContentRootPath);   // Secret.env overrides appsettings
 builder.Services.AddPawCare(builder.Configuration, builder.Environment);
 
+//PLEASE PUT ANYTHING ELSE IN EXTENSIONS!!! LEAVE MY SWEET BABY PROGRAM.CS ALONE!!!! 
+
 var app = builder.Build();
 app.UsePawCare();
 app.Run();

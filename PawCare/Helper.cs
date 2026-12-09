@@ -16,6 +16,9 @@ using static System.Net.Mime.MediaTypeNames;
 
 namespace PawCare;
 
+//Most used functions that are shared across pages are seated here. 
+//If page A and page B need to use it, most likely its in here
+
 public class Helper(IHttpContextAccessor ct, IConfiguration cfg, IWebHostEnvironment en)
 {
     private readonly PasswordHasher<object> ph = new();
