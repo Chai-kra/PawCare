@@ -1,3 +1,5 @@
+using Microsoft.EntityFrameworkCore;
+
 namespace PawCare.Controllers;
 
 public class AccountController(Database db, Helper hp) : Controller
@@ -430,10 +432,16 @@ public class AccountController(Database db, Helper hp) : Controller
             return RedirectToAction("Login");
         }
 
+        // Purchase history: this customer's product orders, grouped by order id.
+        var orders = db.Orders
+            .Include(o => o.Items)
+            .Where(o => o.CustomerId == User.CustomerId())
+            .OrderByDescending(o => o.CreatedAt)
+            .ToList();
+        ViewBag.Orders = orders;
+
         return View(m);
     }
-
-    // GET: Account/UpdateProfile
     [Authorize(Roles = "Customer")]
     public IActionResult UpdateProfile()
     {

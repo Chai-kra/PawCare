@@ -1,10 +1,12 @@
 ﻿using Microsoft.AspNetCore.Mvc;
 using PawCare.Models;
+using PawCare.Services;
 using PawCare.ViewModels;
+using Stripe;
 
 namespace PawCare.Controllers;
 
-public class CartController(Database db) : Controller
+public class CartController(Database db, OrderService orders, ILogger<CartController> logger) : Controller
 {
     private const string CartKey = "Cart";
 
@@ -143,21 +145,75 @@ public class CartController(Database db) : Controller
     }
 
     // POST /Cart/Checkout
-    // Customers only. A signed-out visitor is sent to login and returned to the cart afterwards.
-    // -- placeholder, the order/payment module is not wired yet
+    // Customers only. Builds a product order and sends the customer to Stripe Checkout.
     [Authorize(Roles = AppRoles.Customer)]
     [HttpPost]
-    public IActionResult Checkout()
+    public async Task<IActionResult> Checkout()
     {
-        if (!ReadCart().Any())
+        var customerId = User.CustomerId();
+        if (customerId == null) return RedirectToAction("Index");
+
+        var orderLines = new List<(PawCare.Models.Product Product, int Qty)>();
+        foreach (var line in ReadCart())
         {
-            TempData["Error"] = "Your cart is empty.";
+            var product = db.Products.Find(line.Id);
+            if (product == null) continue;   // services and removed items are skipped here
+
+            if (line.Qty > product.Stock)
+            {
+                TempData["Error"] = $"{product.Name}: only {product.Stock} left in stock.";
+                return RedirectToAction("Index");
+            }
+            orderLines.Add((product, line.Qty));
         }
-        else
+
+        if (!orderLines.Any())
         {
-            TempData["Error"] = "Payment will do later....";
+            TempData["Error"] = "Your cart has no products to check out. Book services from the Services page.";
+            return RedirectToAction("Index");
         }
-        return RedirectToAction("Index");
+
+        var order = new Order
+        {
+            Id = await NextOrderIdAsync(),
+            CustomerId = customerId,
+            Status = OrderStatus.Pending,
+            TotalAmount = orderLines.Sum(l => l.Product.Price * l.Qty),
+            Items = orderLines.Select(l => new OrderItem
+            {
+                ProductId = l.Product.Id,
+                Name = l.Product.Name,
+                UnitPrice = l.Product.Price,
+                Qty = l.Qty
+            }).ToList()
+        };
+
+        db.Orders.Add(order);
+        await db.SaveChangesAsync();
+
+        try
+        {
+            var returnUrl = Url.Action("Details", "Order", new { id = order.Id }, Request.Scheme)!;
+            var email = User.FindFirst(System.Security.Claims.ClaimTypes.Email)?.Value;
+            var url = await orders.CreateCheckoutAsync(order, email, returnUrl);
+            HttpContext.Session.Remove(CartKey);
+            return Redirect(url);
+        }
+        catch (StripeException ex)
+        {
+            order.Status = OrderStatus.Failed;
+            await db.SaveChangesAsync();
+            logger.LogWarning(ex, "Order {OrderId} checkout failed.", order.Id);
+            TempData["Error"] = "Could not start payment. Please try again later.";
+            return RedirectToAction("Index");
+        }
+    }
+
+    private async Task<string> NextOrderIdAsync()
+    {
+        var last = await db.Orders.OrderByDescending(o => o.Id).Select(o => o.Id).FirstOrDefaultAsync();
+        var n = last == null ? 0 : int.Parse(last[1..]);
+        return "O" + (n + 1).ToString("D6");
     }
 
     // ---------- Session helpers ----------

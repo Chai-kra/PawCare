@@ -53,16 +53,22 @@ public class BookingController : Controller
 
     // ------------------------------------------------------------ Create
     [HttpGet]
-    public async Task<IActionResult> Create()
+    public async Task<IActionResult> Create(string? packageId)
     {
         // A booking needs a pet. If there is none yet, add one first and come straight back here.
         if (!await db.Pets.AnyAsync(p => p.CustomerId == CustomerId))
         {
             TempData["Error"] = "Please add a pet before booking an appointment.";
-            return RedirectToAction("Create", "Pet", new { returnUrl = Url.Action("Create", "Booking") });
+            var back = Url.Action("Create", "Booking", new { packageId });
+            return RedirectToAction("Create", "Pet", new { returnUrl = back });
         }
 
         var vm = new BookingVM();
+
+        // Coming from the Services page: preselect the service that was clicked.
+        if (!string.IsNullOrEmpty(packageId) && await db.ServicePackages.AnyAsync(p => p.Id == packageId))
+            vm.ServicePackageId = packageId;
+
         await FillListsAsync(vm);
         return View(vm);
     }

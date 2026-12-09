@@ -7,7 +7,7 @@ using Microsoft.AspNetCore.Http.Headers;
 
 namespace PawCare.Controllers;
 
-public class StripeWebHookController(PaymentService payments, IConfiguration config, ILogger<StripeWebHookController> logger) : Controller
+public class StripeWebHookController(PaymentService payments, OrderService orders, IConfiguration config, ILogger<StripeWebHookController> logger) : Controller
 {
     [AllowAnonymous, IgnoreAntiforgeryToken] //global antiforgerytoken filter would otherwise reject stripe
     [HttpPost("/stripe/webhook")]
@@ -28,7 +28,15 @@ public class StripeWebHookController(PaymentService payments, IConfiguration con
         }
 
         if (ev.Type == "checkout.session.completed" && ev.Data.Object is Session s)
-            await payments.MarkPaidAsync(s.Id, s.PaymentIntentId);
+        {
+            var isOrder = s.Metadata != null
+                && s.Metadata.TryGetValue("kind", out var kind) && kind == "order";
+
+            if (isOrder)
+                await orders.MarkOrderPaidAsync(s.Id, s.PaymentIntentId);
+            else
+                await payments.MarkPaidAsync(s.Id, s.PaymentIntentId);
+        }
 
         return Ok();
     }

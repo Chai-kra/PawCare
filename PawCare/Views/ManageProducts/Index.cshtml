@@ -1,0 +1,51 @@
+@model List<Product>
+@{
+    ViewBag.Title = "Products";
+    ViewBag.HideTitle = true;
+}
+
+<div class="mg-head">
+    <h1 class="page-title" style="margin:0">Products</h1>
+    <a class="btn btn-primary" asp-action="Create">Add product</a>
+</div>
+
+<div class="mg-toolbar">
+    <form method="get">
+        <input class="mg-input" type="search" name="q" value="@(ViewData["Q"])" placeholder="Search product name or category..." />
+        <button class="btn btn-outline" type="submit">Search</button>
+        <a asp-action="Index">Clear</a>
+    </form>
+</div>
+
+@if (!Model.Any())
+{
+    <p class="mg-empty">No products found.</p>
+}
+else
+{
+    <div class="mg-table-wrap">
+        <table class="mg-table">
+            <thead><tr><th>ID</th><th>Name</th><th>Category</th><th>Price</th><th>Stock</th><th></th></tr></thead>
+            <tbody>
+                @foreach (var p in Model)
+                {
+                    <tr>
+                        <td>@p.Id</td>
+                        <td>@p.Name</td>
+                        <td>@p.Category?.Name</td>
+                        <td>RM @p.Price.ToString("0.00")</td>
+                        <td>@p.Stock</td>
+                        <td>
+                            <div class="mg-actions">
+                                <a asp-action="Edit" asp-route-id="@p.Id">Edit</a>
+                                <form asp-action="Delete" asp-route-id="@p.Id" method="post" onsubmit="return confirm('Delete this product?');">
+                                    <button type="submit" class="mg-link-danger">Delete</button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}

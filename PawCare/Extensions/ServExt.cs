@@ -26,6 +26,7 @@ public static class ServExt
         services.AddSession();   // shopping cart
         services.AddScoped<Helper>();
         services.AddScoped<PaymentService>();
+        services.AddScoped<OrderService>();
         services.AddSingleton<IEmailService, SmtpEmailService>();
         services.AddHostedService<ExpiredHoldsService>();
 

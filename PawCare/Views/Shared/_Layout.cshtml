@@ -57,6 +57,7 @@
                 {
                     <a class="@Cls("Manage")" asp-controller="Manage" asp-action="Index">Dashboard</a>
                     <a class="@Cls("ManageAppointments")" asp-controller="ManageAppointments" asp-action="Index">Appointments</a>
+                    <a class="@Cls("ManageProducts")" asp-controller="ManageProducts" asp-action="Index">Products</a>
                     <a class="@Cls("ManageCustomers")" asp-controller="ManageCustomers" asp-action="Index">Customers</a>
                     <a class="@Cls("ManagePets")" asp-controller="ManagePets" asp-action="Index">Pets</a>
                     <a class="@Cls("ManageStaff")" asp-controller="ManageStaff" asp-action="Index">Staff</a>
@@ -105,13 +106,25 @@
                     <a class="btn btn-outline" asp-controller="Account" asp-action="Login">Log in</a>
                     <a class="btn btn-primary" asp-controller="Account" asp-action="Register">Register</a>
                 }
+
+                @if (!isStaff)
+                {
+                    <a class="cart-link" asp-controller="Cart" asp-action="Index" aria-label="Cart">
+                        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor"
+                             stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <circle cx="9" cy="21" r="1.6"></circle>
+                            <circle cx="19" cy="21" r="1.6"></circle>
+                            <path d="M2 2h3l2.4 12.6a1.6 1.6 0 0 0 1.6 1.4h8.7a1.6 1.6 0 0 0 1.6-1.3L21 7H6"></path>
+                        </svg>
+                        <span class="cart-badge">@cartCount</span>
+                    </a>
+                }
             </div>
         </div>
     </header>
 
     @if (!isStaff)
     {
-        <a asp-controller="Cart" asp-action="Index" class="cart-fab">Cart (@cartCount)</a>
         @await Html.PartialAsync("_ChatBot")
     }
 

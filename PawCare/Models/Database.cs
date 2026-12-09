@@ -24,6 +24,10 @@ namespace PawCare.Models
         // Payment
         public DbSet<Payment> Payments { get; set; }
 
+        // Cart product orders (separate from appointment payments)
+        public DbSet<Order> Orders { get; set; }
+        public DbSet<OrderItem> OrderItems { get; set; }
+
         protected override void OnModelCreating(ModelBuilder b)
         {
             b.Entity<Category>().HasData(

@@ -41,6 +41,7 @@ public class DashboardVM
     public int Customers { get; set; }
     public int Pets { get; set; }
     public int Staff { get; set; }
+    public int Products { get; set; }
     public int TodayAppointments { get; set; }
     public int PendingPayments { get; set; }
     public decimal RevenueThisMonth { get; set; }
@@ -186,4 +187,29 @@ public class ManageAppointmentDetailVM
     public DateTime? CancelledAt { get; set; }
     public DateTime CreatedAt { get; set; }
     public PaymentStatus? PaymentStatus { get; set; }
+}
+
+public class ProductFormVM
+{
+    public string? Id { get; set; }
+
+    [Required, StringLength(100, MinimumLength = 2)]
+    [Display(Name = "Product name")]
+    public string Name { get; set; } = "";
+
+    [MaxLength(200)]
+    public string? Description { get; set; }
+
+    [Range(0.01, 100000, ErrorMessage = "Price must be at least 0.01.")]
+    [DataType(DataType.Currency)]
+    public decimal Price { get; set; }
+
+    [Range(0, 100000, ErrorMessage = "Stock cannot be negative.")]
+    public int Stock { get; set; }
+
+    [Required(ErrorMessage = "Please choose a category.")]
+    [Display(Name = "Category")]
+    public string? CategoryId { get; set; }
+
+    public List<SelectListItem> Categories { get; set; } = [];
 }

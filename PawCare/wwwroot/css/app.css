@@ -265,22 +265,38 @@ a:hover { color: var(--c-900); }
     *, *::before, *::after { transition: none !important; }
 }
 
-/* ===== Just for cart button ===== */
-.cart-fab {
-    position: fixed;
-    right: 24px;
-    top: 80px;
-    z-index: 40;
+/* ===== Cart icon in header ===== */
+.cart-link {
+    position: relative;
     display: inline-flex;
     align-items: center;
-    gap: 6px;
-    padding: 8px 18px;
-    border-radius: 999px;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+    border: 1px solid var(--line);
     background: #fff;
-    color: #0a86a3;
-    border: 1px solid #0a86a3;
-    box-shadow: 0 8px 20px -12px rgba(8, 51, 68, .6);
+    color: var(--c-900);
     text-decoration: none;
-    font-weight: 600;
-    font-size: .95rem;
+}
+
+.cart-link:hover {
+    border-color: #0a86a3;
+    color: #0a86a3;
+}
+
+.cart-badge {
+    position: absolute;
+    top: -5px;
+    right: -5px;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 5px;
+    border-radius: 999px;
+    background: #0a86a3;
+    color: #fff;
+    font-size: .72rem;
+    font-weight: 700;
+    display: inline-grid;
+    place-items: center;
 }

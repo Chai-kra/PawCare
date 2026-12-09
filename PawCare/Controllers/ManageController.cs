@@ -19,6 +19,7 @@ public class ManageController(Database db) : Controller
             Customers = await db.Customers.CountAsync(),
             Pets = await db.Pets.CountAsync(),
             Staff = await db.Staff.CountAsync(),
+            Products = await db.Products.CountAsync(),
             TodayAppointments = await db.Appointments.CountAsync(a =>
                 a.StartTime >= today && a.StartTime < tomorrow
                 && a.Status != AppointmentStatus.Cancelled && a.Status != AppointmentStatus.Expired),

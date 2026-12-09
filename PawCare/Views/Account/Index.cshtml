@@ -1,6 +1,12 @@
 @model Customer
 @{
     ViewBag.Title = "My account";
+    var orders = (List<PawCare.Models.Order>)ViewBag.Orders;
+}
+
+@section head
+{
+    <link rel="stylesheet" href="/css/cart.css" asp-append-version="true">
 }
 
 <p class="lead">Welcome back, <strong>@Model.Name</strong>.</p>
@@ -35,3 +41,41 @@
         <p>Points you earn from visits will appear here.</p>
     </section>
 </div>
+
+<section class="panel purchase-history">
+    <h2>Purchase history</h2>
+    @if (!orders.Any())
+    {
+        <p>No purchases yet.</p>
+    }
+    else
+    {
+        @foreach (var order in orders)
+        {
+            <div class="order-card">
+                <div class="order-head">
+                    <span>Order @order.Id</span>
+                    <span>@order.CreatedAt.ToString("ddd, dd MMM yyyy h:mm tt")</span>
+                    <span>Status: @order.Status</span>
+                    <strong>RM @order.TotalAmount.ToString("0.00")</strong>
+                </div>
+                <table class="cart-table">
+                    <thead>
+                        <tr><th>Item</th><th>Unit price</th><th>Qty</th><th>Subtotal</th></tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var i in order.Items)
+                        {
+                            <tr>
+                                <td>@i.Name</td>
+                                <td>RM @i.UnitPrice.ToString("0.00")</td>
+                                <td>@i.Qty</td>
+                                <td>RM @((i.UnitPrice * i.Qty).ToString("0.00"))</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    }
+</section>

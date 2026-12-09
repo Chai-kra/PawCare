@@ -21,6 +21,7 @@
         <strong>@Model.PendingPayments</strong><span>Awaiting payment</span>
     </a>
     <div class="mg-stat"><strong>RM @Model.RevenueThisMonth.ToString("0.00")</strong><span>Paid this month</span></div>
+    <a class="mg-stat" asp-controller="ManageProducts" asp-action="Index"><strong>@Model.Products</strong><span>Products</span></a>
     <a class="mg-stat" asp-controller="ManageCustomers" asp-action="Index"><strong>@Model.Customers</strong><span>Customers</span></a>
     <a class="mg-stat" asp-controller="ManagePets" asp-action="Index"><strong>@Model.Pets</strong><span>Pets</span></a>
     <a class="mg-stat" asp-controller="ManageStaff" asp-action="Index"><strong>@Model.Staff</strong><span>Staff</span></a>

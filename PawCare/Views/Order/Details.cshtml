@@ -1,0 +1,38 @@
+@model Order
+@{
+    ViewBag.Title = "Order receipt";
+    ViewBag.HideTitle = true;
+}
+
+<h1 class="page-title">Order @Model.Id</h1>
+
+<p>
+    Status: <strong>@Model.Status</strong>
+    @if (Model.PaidAt != null)
+    {
+        <span>· Paid @Model.PaidAt.Value.ToString("ddd, dd MMM yyyy h:mm tt")</span>
+    }
+</p>
+
+<div class="mg-table-wrap">
+    <table class="cart-table">
+        <thead>
+            <tr><th>Item</th><th>Unit price</th><th>Qty</th><th>Subtotal</th></tr>
+        </thead>
+        <tbody>
+            @foreach (var i in Model.Items)
+            {
+                <tr>
+                    <td>@i.Name</td>
+                    <td>RM @i.UnitPrice.ToString("0.00")</td>
+                    <td>@i.Qty</td>
+                    <td>RM @((i.UnitPrice * i.Qty).ToString("0.00"))</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+<p class="cart-total">Total: RM @Model.TotalAmount.ToString("0.00")</p>
+
+<a class="btn btn-outline" asp-controller="Home" asp-action="Products">Back to products</a>

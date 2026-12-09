@@ -35,11 +35,9 @@ else
                     <div class="menu-price">
                         <strong>RM @s.Price</strong>
                         <span>@s.Duration min</span>
-                        <form asp-controller="Cart" asp-action="Add" method="post" style="margin:8px 0 0;">
-                            <input type="hidden" name="id" value="@s.Id" />
-                            <input type="hidden" name="from" value="services" />
-                            <button type="submit" class="btn btn-primary btn-book">Book</button>
-                        </form>
+                        <a class="btn btn-primary btn-book"
+                           asp-controller="Booking" asp-action="Create"
+                           asp-route-packageId="@s.Id">Book</a>
                     </div>
                 </div>
             }
