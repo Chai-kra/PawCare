@@ -10,7 +10,7 @@ public class CartItemVM
     public int Qty { get; set; }
 }
 
-// S001:1,P001:3 exp
+// S001:1,P000001:3 exp
 public class CartLine
 {
     public string Id { get; set; } = "";

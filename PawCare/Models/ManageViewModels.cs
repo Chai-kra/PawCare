@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Mvc.Rendering;
+﻿using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc.Rendering;
 using System.Text.RegularExpressions;
 
 namespace PawCare.Models;
@@ -210,6 +211,12 @@ public class ProductFormVM
     [Required(ErrorMessage = "Please choose a category.")]
     [Display(Name = "Category")]
     public string? CategoryId { get; set; }
+
+    [Display(Name = "Product image (PNG/JPG, optional)")]
+    public IFormFile? Photo { get; set; }
+
+    [Display(Name = "3D model (.glb, optional)")]
+    public IFormFile? ModelFile { get; set; }
 
     public List<SelectListItem> Categories { get; set; } = [];
 }

@@ -27,12 +27,12 @@ public static class SeedExt
         }
 
         db.Products.AddRange(
-            new Product { Id = "P001", Name = "Gentle pet shampoo 500ml", Description = "Low-foam shampoo for sensitive skin.", Price = 25m, Stock = 30, CategoryId = "C002" },
-            new Product { Id = "P002", Name = "Oatmeal conditioner 300ml", Description = "Soothes itchy skin after bathing.", Price = 32m, Stock = 15, CategoryId = "C002" },
-            new Product { Id = "P003", Name = "Slicker brush", Description = "Removes loose hair and mats.", Price = 18m, Stock = 40, CategoryId = "C003" },
-            new Product { Id = "P004", Name = "Metal comb", Description = "Fine teeth for face and paws.", Price = 12m, Stock = 25, CategoryId = "C003" },
-            new Product { Id = "P005", Name = "Dental chew pack", Description = "Daily chew for cleaner teeth.", Price = 22m, Stock = 50, CategoryId = "C004" },
-            new Product { Id = "P006", Name = "Cat teaser toy", Description = "Feather wand for active cats.", Price = 15m, Stock = 20, CategoryId = "C005" });
+            new Product { Id = "P000001", Name = "Gentle pet shampoo 500ml", Description = "Low-foam shampoo for sensitive skin.", Price = 25m, Stock = 30, CategoryId = "C002" },
+            new Product { Id = "P000002", Name = "Oatmeal conditioner 300ml", Description = "Soothes itchy skin after bathing.", Price = 32m, Stock = 15, CategoryId = "C002" },
+            new Product { Id = "P000003", Name = "Slicker brush", Description = "Removes loose hair and mats.", Price = 18m, Stock = 40, CategoryId = "C003" },
+            new Product { Id = "P000004", Name = "Metal comb", Description = "Fine teeth for face and paws.", Price = 12m, Stock = 25, CategoryId = "C003" },
+            new Product { Id = "P000005", Name = "Dental chew pack", Description = "Daily chew for cleaner teeth.", Price = 22m, Stock = 50, CategoryId = "C004" },
+            new Product { Id = "P000006", Name = "Cat teaser toy", Description = "Feather wand for active cats.", Price = 15m, Stock = 20, CategoryId = "C005" });
 
         db.SaveChanges();
     }
