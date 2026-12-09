@@ -34,6 +34,7 @@ public class AccountController(Database db, Helper hp) : Controller
         var m = new Customer
         {
             Id = $"{IdPrefix.Customer}{n:D6}",
+            //surely there is another more graceful method, but this works so im not gonna touch it -Chai
             Name = vm.Username.Trim(),
             Email = email,
             PasswordHash = hp.HashPassword(vm.Password),
