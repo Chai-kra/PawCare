@@ -1,5 +1,6 @@
-﻿using System.ComponentModel.DataAnnotations;
+﻿using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.AspNetCore.Mvc.Rendering;
+using System.ComponentModel.DataAnnotations;
 
 #nullable disable warnings
 namespace PawCare.Models;
@@ -61,6 +62,9 @@ public class BookingVM
 
 public class AppointmentListVM // cancelling bookings, viewing upcoming/past appointments, etc.
 {
+    public bool IsUpcoming => StartTime >= DateTime.Now && (Status is AppointmentStatus.PendingPayment or AppointmentStatus.Confirmed);
+    public bool IsCancelled => Status is AppointmentStatus.Cancelled or AppointmentStatus.Expired;
+    public bool IsPast => !IsUpcoming && !IsCancelled;
     public string Id { get; set; }
     public DateTime StartTime { get; set; }
     public string PetName { get; set; }
@@ -69,6 +73,34 @@ public class AppointmentListVM // cancelling bookings, viewing upcoming/past app
     public decimal Price { get; set; }
     public AppointmentStatus Status { get; set; }
     public bool CanCancel { get; set; }
+}
+
+public class AppointmentListPageVM
+{
+    public string Tab { get; set; } = "upcoming";
+    public string? Q { get; set; }
+    public AppointmentStatus? Status { get; set; }
+    public string? Pet { get; set; }
+    public DateTime? FromDate { get; set; }
+    public DateTime? ToDate { get; set; }
+
+    [BindNever] public List<AppointmentListVM> Matches { get; set; } = [];
+    [BindNever] public SelectList Pets { get; set; } = new(Array.Empty<string>());
+
+    public int Upcoming => Matches.Count(a => a.IsUpcoming);
+    public int Past => Matches.Count(a => a.IsPast);
+    public int Cancelled => Matches.Count(a => a.IsCancelled);
+
+    public bool HasFilter => !string.IsNullOrWhiteSpace(Q) || Status != null || !string.IsNullOrEmpty(Pet)
+                             || FromDate != null || ToDate != null;
+
+    public List<AppointmentListVM> Rows => (Tab switch
+    {
+        "past" => Matches.Where(a => a.IsPast).OrderByDescending(a => a.StartTime),
+        "cancelled" => Matches.Where(a => a.IsCancelled).OrderByDescending(a => a.StartTime),
+        "all" => Matches.OrderByDescending(a => a.StartTime),
+        _ => Matches.Where(a => a.IsUpcoming).OrderBy(a => a.StartTime)
+    }).ToList();
 }
 
 public class AppointmentDetailVM

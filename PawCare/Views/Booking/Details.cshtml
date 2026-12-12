@@ -64,4 +64,14 @@
     {
         <a asp-action="Receipt" asp-route-id="@Model.Id" class="btn btn-outline">View Receipt</a>
     }
+
+    @if (Model.Status == AppointmentStatus.Confirmed || Model.Status == AppointmentStatus.PendingPayment)
+    {
+        var gcal = "https://calendar.google.com/calendar/render?action=TEMPLATE"
+            + "&text=" + Uri.EscapeDataString($"PawCare: {Model.Name} for {Model.PetName}")
+            + "&dates=" + Model.StartTime.ToString("yyyyMMdd'T'HHmmss") + "/" + Model.EndTime.ToString("yyyyMMdd'T'HHmmss")
+            + "&details=" + Uri.EscapeDataString($"Booking {Model.Id}. Groomer: {Model.StaffName}.")
+            + "&location=" + Uri.EscapeDataString("PawCare");
+        <a href="@gcal" target="_blank" rel="noopener" class="btn btn-outline">Add to Google Calendar</a>
+    }
 </div>

@@ -1,49 +1,103 @@
 ﻿@using PawCare.Models
-@model List<AppointmentListVM>
+@model AppointmentListPageVM
 @{
     ViewBag.Title = "My Appointments";
+    var rows = Model.Rows;
 }
-@section head{
+@section head {
     <link rel="stylesheet" href="/css/booking.css" asp-append-version="true" />
 }
 
-<p><a asp-action="Create" class="btn btn-primary">Book a new appointment</a></p>
-
-@if (!Model.Any())
-{
-    <p class="hint">You have no appointments yet.</p>
-}
-else
-{
-    <div class="bk-table-wrap">
-        <table class="bk-table">
-            <thead>
-                <tr>
-                    <th>Date and Time</th><th>Pet</th><th>Service</th>
-                    <th>Staff</th><th class="bk-num">Price</th><th>Status</th>
-                </tr>
-            </thead>
-            <tbody>
-                @foreach (var a in Model)
-                {
-                    var badge = "bk-badge bk-" + a.Status.ToString().ToLower();
-                    <tr>
-                        <td>@a.StartTime.ToString("ddd, dd MMM yyyy")<br /><span class="hint">@a.StartTime.ToString("h:mm tt")</span></td>
-                        <td>@a.PetName</td>
-                        <td>@a.Name</td>
-                        <td>@a.StaffName</td>
-                        <td class="bk-num">RM @a.Price.ToString("0.00")</td>
-                        <td><span class="@badge">@a.Status</span></td>
-                        <td class="bk-row-actions">
-                            <a asp-action="Details" asp-route-id="@a.Id">View</a>
-                            @if (a.CanCancel)
-                            {
-                                <a asp-action="Cancel" asp-route-id="@a.Id" class="bk-link-danger">Cancel</a>
-                            }
-                        </td>
-                    </tr>
-                }
-            </tbody>
-        </table>
+<div class="bk-toolbar">
+    <a asp-action="Create" class="btn btn-primary">Book a new appointment</a>
+    <div class="bk-viewswitch">
+        <button type="button" class="bk-tab active" data-view="table">Table</button>
+        <button type="button" class="bk-tab" data-view="calendar">Calendar</button>
     </div>
+</div>
+
+<div id="tableView">
+    <form method="get" asp-action="Menu" onchange="this.submit()">
+        <div class="bk-tabs">
+            <label class="bk-tab"><input type="radio" asp-for="Tab" value="upcoming" /> Upcoming (@Model.Upcoming)</label>
+            <label class="bk-tab"><input type="radio" asp-for="Tab" value="past" /> Past (@Model.Past)</label>
+            <label class="bk-tab"><input type="radio" asp-for="Tab" value="cancelled" /> Cancelled (@Model.Cancelled)</label>
+            <label class="bk-tab"><input type="radio" asp-for="Tab" value="all" /> All (@Model.Matches.Count)</label>
+        </div>
+
+        <div class="bk-filter">
+            <input asp-for="Q" type="search" class="bk-input bk-search" autocomplete="off"
+                   placeholder="Search pet, service, groomer or booking no." />
+            <select asp-for="Status" asp-items="Html.GetEnumSelectList<AppointmentStatus>()" class="bk-input">
+                <option value="">All statuses</option>
+            </select>
+            <select asp-for="Pet" asp-items="Model.Pets" class="bk-input">
+                <option value="">All pets</option>
+            </select>
+            <input asp-for="FromDate" type="date" class="bk-input" title="From date" />
+            <input asp-for="ToDate" type="date" class="bk-input" title="To date" />
+            @if (Model.HasFilter)
+            {
+                <a asp-action="Menu" asp-route-tab="@Model.Tab" class="bk-link-clear">Clear</a>
+            }
+        </div>
+    </form>
+
+    @if (rows.Count == 0)
+    {
+        <p class="hint">@(Model.HasFilter ? "No appointments match your search or filters." : "No appointments in this tab.")</p>
+    }
+    else
+    {
+        <div class="bk-table-wrap">
+            <table class="bk-table">
+                <thead>
+                    <tr>
+                        <th>Booking no</th>
+                        <th>Date and time</th>
+                        <th>Pet</th>
+                        <th>Service</th>
+                        <th class="bk-num">Price</th>
+                        <th>Status</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var a in rows)
+                    {
+                        <tr>
+                            <td class="bk-id">@a.Id</td>
+                            <td>
+                                <div class="bk-main">@a.StartTime.ToString("ddd, dd MMM yyyy")</div>
+                                <div class="hint">@a.StartTime.ToString("h:mm tt")</div>
+                            </td>
+                            <td>@a.PetName</td>
+                            <td>
+                                <div class="bk-main">@a.Name</div>
+                                <div class="hint">with @a.StaffName</div>
+                            </td>
+                            <td class="bk-num">RM @a.Price.ToString("0.00")</td>
+                            <td><span class="bk-badge bk-@a.Status.ToString().ToLower()">@a.Status</span></td>
+                            <td class="bk-row-actions">
+                                <a asp-action="Details" asp-route-id="@a.Id" class="bk-view">View</a>
+                                @if (a.CanCancel)
+                                {
+                                    <a asp-action="Cancel" asp-route-id="@a.Id" class="bk-link-danger">Cancel</a>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>
+
+<div id="calendarView" hidden>
+    <div id="calendar" data-events-url="@Url.Action("Events", "Booking")"></div>
+</div>
+
+@section foot {
+    <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.15/index.global.min.js"></script>
+    <script src="/js/appointments-calendar.js" asp-append-version="true"></script>
 }

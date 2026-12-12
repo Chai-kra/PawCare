@@ -27,12 +27,12 @@ public class BookingController : Controller
     private string? CustomerId => User.CustomerId();
 
     // ------------------------------------------------------------ My appointments
-    public async Task<IActionResult> Menu()
+    public async Task<IActionResult> Menu(AppointmentListPageVM vm)
     {
         await ExpireOldHoldAsync();
-        var model = await db.Appointments
+
+        var all = await db.Appointments
             .Where(a => a.CustomerId == CustomerId)
-            .OrderByDescending(a => a.StartTime)
             .Select(a => new AppointmentListVM
             {
                 Id = a.Id,
@@ -45,10 +45,53 @@ public class BookingController : Controller
             })
             .ToListAsync();
 
-        foreach (var row in model)
-            row.CanCancel = BookingRules.CanCancel(row.Status, row.StartTime);
+        foreach (var a in all)
+            a.CanCancel = BookingRules.CanCancel(a.Status, a.StartTime);
 
-        return View(model);
+        var q = vm.Q?.Trim();
+        bool Has(string text) => text.Contains(q!, StringComparison.OrdinalIgnoreCase);
+
+        vm.Matches = all.Where(a =>
+            (string.IsNullOrEmpty(q) || Has(a.Id) || Has(a.PetName) || Has(a.Name) || Has(a.StaffName)) &&
+            (vm.Status == null || a.Status == vm.Status) &&
+            (string.IsNullOrEmpty(vm.Pet) || a.PetName == vm.Pet) &&
+            (vm.FromDate == null || a.StartTime.Date >= vm.FromDate.Value.Date) &&
+            (vm.ToDate == null || a.StartTime.Date <= vm.ToDate.Value.Date)).ToList();
+
+        vm.Pets = new SelectList(all.Select(a => a.PetName).Distinct().OrderBy(n => n));
+        return View(vm);
+    }
+
+    // ------------------------------------------------------------ Calendar data (FullCalendar calls this)
+    [HttpGet]
+    public async Task<IActionResult> Events()
+    {
+        var rows = await db.Appointments
+            .Where(a => a.CustomerId == CustomerId
+                     && a.Status != AppointmentStatus.Cancelled
+                     && a.Status != AppointmentStatus.Expired)
+            .Select(a => new
+            {
+                a.Id,
+                a.StartTime,
+                a.EndTime,
+                a.Status,
+                Pet = a.Pets.Name,
+                Service = a.ServicePackages.Name
+            })
+            .ToListAsync();
+
+        var events = rows.Select(a => new
+        {
+            id = a.Id,
+            title = $"{a.Pet} · {a.Service}",
+            start = a.StartTime.ToString("yyyy-MM-ddTHH:mm:ss"),
+            end = a.EndTime.ToString("yyyy-MM-ddTHH:mm:ss"),
+            url = Url.Action("Details", "Booking", new { id = a.Id }),
+            classNames = new[] { "fc-" + a.Status.ToString().ToLower() }
+        });
+
+        return Json(events);
     }
 
     // ------------------------------------------------------------ Create
