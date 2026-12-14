@@ -1,38 +1,34 @@
 ﻿using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
 using PawCare.Models;
 using PawCare.Services;
-using SixLabors.ImageSharp.Processing;
-using Stripe;
 using System.Security.Claims;
 
 namespace PawCare.Controllers;
 
 [Authorize(Roles = "Customer")]
-public class BookingController : Controller
+public class BookingController(Database db, PaymentService payments) : Controller
 {
-    private readonly Database db;
-    private readonly PaymentService payments;
-
-    public BookingController(Database db, PaymentService payments)
-    {
-        this.db = db;
-        this.payments = payments;
-    }
-
-    // Id of the logged-in customer, read from the login cookie (extension method in Models/AuthHelpers.cs)
     private string? CustomerId => User.CustomerId();
+
+    private IQueryable<Appointment> MyAppointments => db.Appointments.Where(a => a.CustomerId == CustomerId);
+
+    private IQueryable<Payment> MyPaidPayment(string appointmentId) =>
+        db.Payments.Where(p => p.AppointmentId == appointmentId
+                            && p.Status == PaymentStatus.Paid
+                            && p.Appointments.CustomerId == CustomerId);
+
+    // Only one booking is checked and saved at a time (see TryBookAsync)
+    private static readonly SemaphoreSlim bookingLock = new(1, 1);
 
     // ------------------------------------------------------------ My appointments
     public async Task<IActionResult> Menu(AppointmentListPageVM vm)
     {
         await ExpireOldHoldAsync();
 
-        var all = await db.Appointments
-            .Where(a => a.CustomerId == CustomerId)
+        var all = await MyAppointments
             .Select(a => new AppointmentListVM
             {
                 Id = a.Id,
@@ -66,10 +62,8 @@ public class BookingController : Controller
     [HttpGet]
     public async Task<IActionResult> Events()
     {
-        var rows = await db.Appointments
-            .Where(a => a.CustomerId == CustomerId
-                     && a.Status != AppointmentStatus.Cancelled
-                     && a.Status != AppointmentStatus.Expired)
+        var rows = await MyAppointments
+            .Where(a => a.Status != AppointmentStatus.Cancelled && a.Status != AppointmentStatus.Expired)
             .Select(a => new
             {
                 a.Id,
@@ -81,17 +75,15 @@ public class BookingController : Controller
             })
             .ToListAsync();
 
-        var events = rows.Select(a => new
+        return Json(rows.Select(a => new
         {
             id = a.Id,
             title = $"{a.Pet} · {a.Service}",
             start = a.StartTime.ToString("yyyy-MM-ddTHH:mm:ss"),
             end = a.EndTime.ToString("yyyy-MM-ddTHH:mm:ss"),
-            url = Url.Action("Details", "Booking", new { id = a.Id }),
+            url = Url.Action(nameof(Details), "Booking", new { id = a.Id }),
             classNames = new[] { "fc-" + a.Status.ToString().ToLower() }
-        });
-
-        return Json(events);
+        }));
     }
 
     // ------------------------------------------------------------ Create
@@ -119,67 +111,72 @@ public class BookingController : Controller
     [HttpPost]
     public async Task<IActionResult> Create(BookingVM vm)
     {
-        ServicePackage? package = null;
-        Pet? pet = null;
-
-        // Extra server-side checks that attributes cannot express
         if (ModelState.IsValid)
         {
-            package = await db.ServicePackages.FindAsync(vm.ServicePackageId);
-            if (package == null)
-                ModelState.AddModelError("ServicePackageId", "That service package is no longer available.");
-
+            var package = await db.ServicePackages.FindAsync(vm.ServicePackageId);
             // The pet must belong to the signed-in customer (a posted id proves nothing)
-            pet = await db.Pets.FirstOrDefaultAsync(p => p.Id == vm.PetId && p.CustomerId == CustomerId);
-            if (pet == null)
-                ModelState.AddModelError("PetId", "Please choose one of your own pets.");
+            var pet = await db.Pets.FirstOrDefaultAsync(p => p.Id == vm.PetId && p.CustomerId == CustomerId);
 
             var holdCutoff = DateTime.Now.AddMinutes(-BookingRules.HoldMinutes);
-            var openHolds = await db.Appointments.CountAsync(a => a.CustomerId == CustomerId && a.Status == AppointmentStatus.PendingPayment && a.CreatedAt >= holdCutoff);
+            var openHolds = await MyAppointments.CountAsync(a =>
+                a.Status == AppointmentStatus.PendingPayment && a.CreatedAt >= holdCutoff);
+
+            if (package == null) ModelState.AddModelError("ServicePackageId", "That service package is no longer available.");
+            if (pet == null) ModelState.AddModelError("PetId", "Please choose one of your own pets.");
             if (openHolds >= BookingRules.MaxOpenHolds)
-                ModelState.AddModelError("", $"You already have {openHolds} unpaid bookings. Please pay or cancel one first, or wait for it to expire (15 minutes).");
-        }
+                ModelState.AddModelError("", $"You already have {openHolds} unpaid bookings. Please pay or cancel one first, or wait {BookingRules.HoldMinutes} minutes for it to expire.");
 
-        if (ModelState.IsValid)
-        {
-            var start = vm.Date!.Value.Date + TimeSpan.Parse(vm.SlotTime!);
-
-            // Check again now: the time may have been taken since the page was loaded
-            var freeStaff = new List<string>();
-            if (BookingRules.IsBookableTime(start, package!.Duration))
-                freeStaff = await GetFreeStaffAsync(start, package.Duration, vm.StaffId, pet!.Id);
-
-            if (freeStaff.Count == 0)
+            if (ModelState.IsValid)
             {
-                ModelState.AddModelError("SlotTime", "Sorry, that time slot is no longer available. Please choose another.");
-            }
-            else
-            {
-                var appt = new Appointment
+                var appt = await TryBookAsync(vm, package!, pet!);
+                if (appt != null)
                 {
-                    Id = await NextAppointmentIdAsync(),
-                    CustomerId = CustomerId,
-                    PetId = pet!.Id,
-                    StaffId = freeStaff[0],
-                    ServicePackageId = package.Id,
-                    StartTime = start,
-                    EndTime = start.AddMinutes(package.Duration),
-                    Price = package.Price,
-                    Notes = string.IsNullOrWhiteSpace(vm.Notes) ? null : vm.Notes.Trim(),
-                    Status = AppointmentStatus.PendingPayment,
-                    CreatedAt = DateTime.Now
-                };
-
-                db.Appointments.Add(appt);
-                await db.SaveChangesAsync();
-
-                TempData["Success"] = $"Appointment {appt.Id} created. Please complete payment within {BookingRules.HoldMinutes} minutes to confirm it.";
-                return RedirectToAction(nameof(Details), new { id = appt.Id });
+                    TempData["Success"] = $"Appointment {appt.Id} created. Please complete payment within {BookingRules.HoldMinutes} minutes to confirm it.";
+                    return RedirectToAction(nameof(Details), new { id = appt.Id });
+                }
+                ModelState.AddModelError("SlotTime", "Sorry, that time slot is no longer available. Please choose another.");
             }
         }
 
         await FillListsAsync(vm);
         return View(vm);
+    }
+
+    // Re-checks the time and saves the booking, one customer at a time,
+    // so two people cannot be given the same groomer for the same slot.
+    private async Task<Appointment?> TryBookAsync(BookingVM vm, ServicePackage package, Pet pet)
+    {
+        var start = vm.Date!.Value.Date + TimeSpan.Parse(vm.SlotTime!);
+        if (!BookingRules.IsBookableTime(start, package.Duration)) return null;
+
+        await bookingLock.WaitAsync();
+        try
+        {
+            var freeStaff = await GetFreeStaffAsync(start, package.Duration, vm.StaffId, pet.Id);
+            if (freeStaff.Count == 0) return null;
+
+            var appt = new Appointment
+            {
+                Id = await NextAppointmentIdAsync(),
+                CustomerId = CustomerId,
+                PetId = pet.Id,
+                StaffId = freeStaff[0],
+                ServicePackageId = package.Id,
+                StartTime = start,
+                EndTime = start.AddMinutes(package.Duration),
+                Price = package.Price,
+                Notes = string.IsNullOrWhiteSpace(vm.Notes) ? null : vm.Notes.Trim(),
+                Status = AppointmentStatus.PendingPayment,
+                CreatedAt = DateTime.Now
+            };
+            db.Appointments.Add(appt);
+            await db.SaveChangesAsync();
+            return appt;
+        }
+        finally
+        {
+            bookingLock.Release();
+        }
     }
 
     // ------------------------------------------------------------ AJAX: list the free time
@@ -214,8 +211,9 @@ public class BookingController : Controller
     public async Task<IActionResult> Details(string id, bool paid = false)
     {
         await ExpireOldHoldAsync();
-        var vm = await db.Appointments
-            .Where(a => a.Id == id && a.CustomerId == CustomerId)
+
+        var vm = await MyAppointments
+            .Where(a => a.Id == id)
             .Select(a => new AppointmentDetailVM
             {
                 Id = a.Id,
@@ -238,13 +236,10 @@ public class BookingController : Controller
         return View(vm);
     }
 
-    // ------------------------------------------------------------ Cancel
+    // ------------------------------------------------------------ Receipt
     public async Task<IActionResult> Receipt(string id)
     {
-        var vm = await db.Payments
-            .Where(p => p.AppointmentId == id
-                     && p.Status == PaymentStatus.Paid
-                     && p.Appointments.CustomerId == CustomerId)
+        var vm = await MyPaidPayment(id)
             .Select(p => new ReceiptVM
             {
                 ReceiptNo = p.Id,
@@ -268,12 +263,7 @@ public class BookingController : Controller
     [HttpPost]
     public async Task<IActionResult> EmailReceipt(string id)
     {
-        var paymentId = await db.Payments
-            .Where(p => p.AppointmentId == id
-                     && p.Status == PaymentStatus.Paid
-                     && p.Appointments.CustomerId == CustomerId)
-            .Select(p => p.Id)
-            .FirstOrDefaultAsync();
+        var paymentId = await MyPaidPayment(id).Select(p => p.Id).FirstOrDefaultAsync();
         if (paymentId == null) return NotFound();
 
         var ok = await payments.SendReceiptEmailAsync(paymentId, id);
@@ -287,8 +277,7 @@ public class BookingController : Controller
     [HttpGet]
     public async Task<IActionResult> Cancel(string id)
     {
-        var a = await db.Appointments.Include(x => x.Pets)
-            .FirstOrDefaultAsync(x => x.Id == id && x.CustomerId == CustomerId);
+        var a = await FindMyAppointmentWithPetAsync(id);
         if (a == null) return NotFound();
 
         if (!BookingRules.CanCancel(a.Status, a.StartTime))
@@ -303,8 +292,7 @@ public class BookingController : Controller
     [HttpPost]
     public async Task<IActionResult> Cancel(CancelVM vm)
     {
-        var a = await db.Appointments.Include(x => x.Pets)
-            .FirstOrDefaultAsync(x => x.Id == vm.Id && x.CustomerId == CustomerId);
+        var a = await FindMyAppointmentWithPetAsync(vm.Id);
         if (a == null) return NotFound();
 
         if (!BookingRules.CanCancel(a.Status, a.StartTime))
@@ -331,7 +319,7 @@ public class BookingController : Controller
     [HttpPost]
     public async Task<IActionResult> Pay(string id)
     {
-        var a = await db.Appointments.Include(x => x.ServicePackages).FirstOrDefaultAsync(x => x.Id == id && x.CustomerId == CustomerId);
+        var a = await MyAppointments.Include(x => x.ServicePackages).FirstOrDefaultAsync(x => x.Id == id);
         if (a == null) return NotFound();
 
         if (a.Status != AppointmentStatus.PendingPayment)
@@ -339,7 +327,7 @@ public class BookingController : Controller
 
         if (a.CreatedAt < DateTime.Now.AddMinutes(-BookingRules.HoldMinutes))
         {
-            TempData["Error"] = "Your 15-minute hold has expired. Please book again.";
+            TempData["Error"] = $"Your {BookingRules.HoldMinutes}-minute hold has expired. Please book again.";
             return RedirectToAction(nameof(Menu));
         }
 
@@ -350,6 +338,9 @@ public class BookingController : Controller
     }
 
     // ------------------------------------------------------------ helpers
+    private Task<Appointment?> FindMyAppointmentWithPetAsync(string id) =>
+        MyAppointments.Include(x => x.Pets).FirstOrDefaultAsync(x => x.Id == id);
+
     private async Task<string> NextAppointmentIdAsync()
     {
         var last = await db.Appointments.OrderByDescending(a => a.Id).Select(a => a.Id).FirstOrDefaultAsync();
@@ -366,6 +357,7 @@ public class BookingController : Controller
             .Select(p => new SelectListItem { Text = p.Name + " (" + p.Type + ")", Value = p.Id })
             .ToListAsync();
 
+        // Only staff with Role "Staff" can handle a pet (admins cannot)
         vm.Staff = await db.Staff.Where(s => s.Role == "Staff").OrderBy(s => s.Name)
             .Select(s => new SelectListItem { Text = s.Name, Value = s.Id })
             .ToListAsync();
@@ -375,10 +367,12 @@ public class BookingController : Controller
             .ToListAsync();
     }
 
+    // Unpaid bookings older than the hold time become Expired
     private async Task ExpireOldHoldAsync()
     {
         var cutoff = DateTime.Now.AddMinutes(-BookingRules.HoldMinutes);
-        await db.Appointments.Where(a => a.CustomerId == CustomerId && a.Status == AppointmentStatus.PendingPayment && a.CreatedAt < cutoff)
+        await MyAppointments
+            .Where(a => a.Status == AppointmentStatus.PendingPayment && a.CreatedAt < cutoff)
             .ExecuteUpdateAsync(s => s.SetProperty(a => a.Status, AppointmentStatus.Expired));
     }
 
@@ -388,6 +382,7 @@ public class BookingController : Controller
         var end = start.AddMinutes(minutes);
         var holdCutoff = DateTime.Now.AddMinutes(-BookingRules.HoldMinutes);
 
+        // Appointments that overlap this time. Cancelled and expired ones, and unpaid ones older than the hold time, do not count.
         var clashes = await db.Appointments
             .Where(a => a.StartTime < end && a.EndTime > start
                      && a.Status != AppointmentStatus.Cancelled
@@ -395,9 +390,11 @@ public class BookingController : Controller
                      && !(a.Status == AppointmentStatus.PendingPayment && a.CreatedAt < holdCutoff))
             .ToListAsync();
 
+        // The pet cannot be in two places at once
         if (!string.IsNullOrEmpty(petId) && clashes.Any(a => a.PetId == petId))
-            return new List<string>();
+            return [];
 
+        // Staff who can handle pets and are not busy (or just the one the customer picked)
         var busyStaff = clashes.Select(a => a.StaffId).ToList();
         var staff = db.Staff.Where(s => s.Role == "Staff" && !busyStaff.Contains(s.Id));
         if (!string.IsNullOrEmpty(staffId))
@@ -405,6 +402,4 @@ public class BookingController : Controller
 
         return await staff.Select(s => s.Id).ToListAsync();
     }
-
-    
 }
