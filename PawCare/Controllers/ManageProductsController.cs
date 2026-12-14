@@ -27,6 +27,23 @@ public class ManageProductsController(Database db, IWebHostEnvironment env) : Co
 
         var rows = await query.OrderBy(p => p.Id).ToListAsync();
         ViewData["Q"] = q;
+
+        //product category pir
+        var cats = await db.Categories.OrderBy(c => c.Name)
+            .Select(c => new { c.Id, c.Name })
+            .ToListAsync();
+
+        var counts = await db.Products
+            .GroupBy(p => p.CategoryId)
+            .Select(g => new { CategoryId = g.Key, Count = g.Count() })
+            .ToListAsync();
+
+        ViewBag.CatChart = cats.Select(c => new
+        {
+            label = c.Name,
+            value = counts.FirstOrDefault(x => x.CategoryId == c.Id)?.Count ?? 0
+        }).ToList();
+
         return View(rows);
     }
 

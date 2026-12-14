@@ -47,6 +47,8 @@ public class DashboardVM
     public int PendingPayments { get; set; }
     public decimal RevenueThisMonth { get; set; }
     public List<AppointmentRowVM> Next { get; set; } = [];
+    public decimal ServiceRevenueThisMonth { get; set; }
+    public decimal ProductRevenueThisMonth { get; set; }
 }
 
 public class CustomerRowVM

@@ -221,3 +221,23 @@ model-viewer {
     color: #444;
     margin-bottom: 8px;
 }
+
+.mg-chart-card {
+    background: #fff;
+    border: 1px solid #e3e8ee;
+    border-radius: 10px;
+    padding: 14px 16px;
+    margin-bottom: 20px;
+}
+
+    .mg-chart-card h3 {
+        font-size: 15px;
+        margin: 0 0 10px;
+    }
+
+.mg-chart {
+    position: relative;
+    height: 280px;
+    max-width: 420px;
+    margin: 0 auto;
+}

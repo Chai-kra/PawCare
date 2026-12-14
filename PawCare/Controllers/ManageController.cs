@@ -13,6 +13,12 @@ public class ManageController(Database db) : Controller
         var monthStart = new DateTime(today.Year, today.Month, 1);
         var holdCutoff = DateTime.Now.AddMinutes(-BookingRules.HoldMinutes);
         var now = DateTime.Now;
+        var serviceRevenue = await db.Payments
+            .Where(p => p.Status == PaymentStatus.Paid && p.PaidAt >= monthStart)
+            .SumAsync(p => (decimal?)p.Amount) ?? 0m;
+        var productRevenue = await db.Orders
+            .Where(o => o.Status == OrderStatus.Paid && o.PaidAt >= monthStart)
+            .SumAsync(o => (decimal?)o.TotalAmount) ?? 0m;
 
         var vm = new DashboardVM
         {
@@ -25,9 +31,7 @@ public class ManageController(Database db) : Controller
                 && a.Status != AppointmentStatus.Cancelled && a.Status != AppointmentStatus.Expired),
             PendingPayments = await db.Appointments.CountAsync(a =>
                 a.Status == AppointmentStatus.PendingPayment && a.CreatedAt >= holdCutoff),
-            RevenueThisMonth = await db.Payments
-                .Where(p => p.Status == PaymentStatus.Paid && p.PaidAt >= monthStart)
-                .SumAsync(p => (decimal?)p.Amount) ?? 0m,
+            RevenueThisMonth = serviceRevenue + productRevenue,
             Next = await db.Appointments
                 .Where(a => a.StartTime >= now
                     && (a.Status == AppointmentStatus.Confirmed || a.Status == AppointmentStatus.PendingPayment))

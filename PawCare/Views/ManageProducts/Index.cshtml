@@ -5,8 +5,13 @@
 }
 
 <div class="mg-head">
-    <h1 class="page-title" style="margin:0">Products</h1>
+    <h1 class="page-title">Products</h1>
     <a class="btn btn-primary" asp-action="Create">Add product</a>
+</div>
+
+<div class="mg-chart-card">
+    <h3>Products by category</h3>
+    <div class="mg-chart"><canvas id="catChart"></canvas></div>
 </div>
 
 <div class="mg-toolbar">
@@ -48,4 +53,40 @@ else
             </tbody>
         </table>
     </div>
+}
+
+@section foot {
+    <script src="/js/chart.umd.min.js"></script>
+    <script>
+        const catData = @Html.Raw(Json.Serialize(ViewBag.CatChart));
+        const total = catData.reduce((s, x) => s + x.value, 0);
+
+        new Chart(document.getElementById('catChart'), {
+            type: 'pie',
+            data: {
+                labels: catData.map(x => x.label),
+                datasets: [{
+                    data: catData.map(x => x.value),
+                    backgroundColor: ['#4a8db7', '#e08d5a', '#6aa84f', '#c25b8a', '#8e7cc3'],
+                    borderColor: '#fff',
+                    borderWidth: 2
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { position: 'bottom' },
+                    tooltip: {
+                        callbacks: {
+                            label: (ctx) => {
+                                const pct = total ? (ctx.parsed / total * 100).toFixed(0) : 0;
+                                return `${ctx.label}: ${ctx.parsed} (${pct}%)`;
+                            }
+                        }
+                    }
+                }
+            }
+        });
+    </script>
 }

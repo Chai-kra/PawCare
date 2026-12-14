@@ -179,3 +179,25 @@ a.mg-stat:hover {
         padding: 20px;
     }
 }
+
+/* ---------- Dashboard style charts ---------- */
+
+.mg-chart-card {
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 16px 18px;
+    margin-bottom: 20px;
+}
+
+    .mg-chart-card h3 {
+        margin: 0 0 12px;
+        font-size: 15px;
+    }
+
+.mg-chart {
+    position: relative;
+    height: 280px;
+    max-width: 420px;
+    margin: 0 auto;
+}
