@@ -1,0 +1,56 @@
+﻿@model List<Pet>
+
+@if (!Model.Any())
+{
+    <p class="mg-empty">No pets found.</p>
+}
+else
+{
+    <p class="result-count">@Model.Count pet(s)</p>
+    <div class="mg-table-wrap">
+        <table class="mg-table">
+            <thead>
+                <tr>
+                    <th>Photos</th>
+                    <th>ID</th>
+                    <th>Name</th>
+                    <th>Type</th>
+                    <th>Gender</th>
+                    <th>Breed</th>
+                    <th>Owner</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var p in Model)
+                {
+                    <tr>
+                        <td>
+                            @foreach (var ph in p.Photos)
+                            {
+                                <img class="mg-thumb" src="/pets/@ph.FileName" alt="@p.Name" />
+                            }
+                        </td>
+                        <td>@p.Id</td>
+                        <td>@p.Name</td>
+                        <td>@p.Type</td>
+                        <td>@p.Gender</td>
+                        <td>@p.Breed</td>
+                        <td>
+                            <a asp-controller="ManageCustomers" asp-action="Edit" asp-route-id="@p.CustomerId">@p.Customer.Name</a>
+                        </td>
+                        <td>
+                            <div class="mg-actions">
+                                <a asp-action="Edit" asp-route-id="@p.Id">Edit</a>
+                                <form asp-action="Delete" asp-route-id="@p.Id" method="post"
+                                      onsubmit="return confirm('Delete this pet?');">
+                                    <button type="submit" class="mg-link-danger">Delete</button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}

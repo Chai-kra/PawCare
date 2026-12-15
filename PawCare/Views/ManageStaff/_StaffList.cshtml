@@ -1,0 +1,84 @@
+﻿@model List<Staff>
+@{
+    var me = ViewData["Me"] as string;
+    var q = ViewData["Q"] as string;
+    var role = ViewData["Role"] as string;
+    var sort = ViewData["Sort"] as string ?? "role";
+    var dir = ViewData["Dir"] as string ?? "asc";
+    string Arrow(string col) => sort == col ? (dir == "asc" ? " ▲" : " ▼") : "";
+    string NextDir(string col) => sort == col && dir == "asc" ? "desc" : "asc";
+    string SortHref(string col) => Url.Action("Index", new { q, role, sort = col, dir = NextDir(col) })!;
+}
+
+@if (!Model.Any())
+{
+    <p class="mg-empty">No staff found.</p>
+}
+else
+{
+    <p class="result-count">@Model.Count account(s)</p>
+    <div class="mg-table-wrap">
+        <table class="mg-table">
+            <thead>
+                <tr>
+                    <th>
+                        <a class="mg-sort @(sort == "id" ? "active" : null)" data-ajax="true"
+                           data-ajax-update="#staffList" data-ajax-loading="#searchLoading"
+                           href="@SortHref("id")">ID@(Arrow("id"))</a>
+                    </th>
+                    <th>
+                        <a class="mg-sort @(sort == "name" ? "active" : null)" data-ajax="true"
+                           data-ajax-update="#staffList" data-ajax-loading="#searchLoading"
+                           href="@SortHref("name")">Name@(Arrow("name"))</a>
+                    </th>
+                    <th>
+                        <a class="mg-sort @(sort == "email" ? "active" : null)" data-ajax="true"
+                           data-ajax-update="#staffList" data-ajax-loading="#searchLoading"
+                           href="@SortHref("email")">Email@(Arrow("email"))</a>
+                    </th>
+                    <th>
+                        <a class="mg-sort @(sort == "phone" ? "active" : null)" data-ajax="true"
+                           data-ajax-update="#staffList" data-ajax-loading="#searchLoading"
+                           href="@SortHref("phone")">Phone@(Arrow("phone"))</a>
+                    </th>
+                    <th>
+                        <a class="mg-sort @(sort == "role" ? "active" : null)" data-ajax="true"
+                           data-ajax-update="#staffList" data-ajax-loading="#searchLoading"
+                           href="@SortHref("role")">Role@(Arrow("role"))</a>
+                    </th>
+                    <th>
+                        <a class="mg-sort @(sort == "login" ? "active" : null)" data-ajax="true"
+                           data-ajax-update="#staffList" data-ajax-loading="#searchLoading"
+                           href="@SortHref("login")">Can log in@(Arrow("login"))</a>
+                    </th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var s in Model)
+                {
+                    <tr>
+                        <td>@s.Id</td>
+                        <td>@s.Name @(s.Id == me ? "(you)" : "")</td>
+                        <td>@s.Email</td>
+                        <td>@(string.IsNullOrEmpty(s.Phone) ? "-" : s.Phone)</td>
+                        <td>@s.Role</td>
+                        <td>@(string.IsNullOrEmpty(s.PasswordHash) ? "No password set" : "Yes")</td>
+                        <td>
+                            <div class="mg-actions">
+                                <a asp-action="Edit" asp-route-id="@s.Id">Edit</a>
+                                @if (s.Id != me)
+                                {
+                                    <form asp-action="Delete" asp-route-id="@s.Id" method="post"
+                                          onsubmit="return confirm('Delete this staff account?');">
+                                        <button type="submit" class="mg-link-danger">Delete</button>
+                                    </form>
+                                }
+                            </div>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}

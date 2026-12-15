@@ -2,7 +2,26 @@
 @{
     ViewBag.Title = "Staff";
     ViewBag.HideTitle = true;
-    var me = ViewData["Me"] as string;
+    var role = ViewData["Role"] as string ?? "";
+}
+
+@section head {
+    <link rel="stylesheet" href="/css/search.css" asp-append-version="true" />
+    <style>
+        .mg-table th a.mg-sort {
+            color: inherit;
+            text-decoration: none;
+            white-space: nowrap;
+        }
+
+            .mg-table th a.mg-sort:hover {
+                text-decoration: underline;
+            }
+
+            .mg-table th a.mg-sort.active {
+                color: #0a7ea4;
+            }
+    </style>
 }
 
 <div class="mg-head">
@@ -10,32 +29,28 @@
     <a class="btn btn-primary" asp-action="Create">Add staff</a>
 </div>
 
-<div class="mg-table-wrap">
-    <table class="mg-table">
-        <thead><tr><th>ID</th><th>Name</th><th>Email</th><th>Phone</th><th>Role</th><th>Can log in</th><th></th></tr></thead>
-        <tbody>
-            @foreach (var s in Model)
-            {
-                <tr>
-                    <td>@s.Id</td>
-                    <td>@s.Name @(s.Id == me ? "(you)" : "")</td>
-                    <td>@s.Email</td>
-                    <td>@(string.IsNullOrEmpty(s.Phone) ? "-" : s.Phone)</td>
-                    <td>@s.Role</td>
-                    <td>@(string.IsNullOrEmpty(s.PasswordHash) ? "No password set" : "Yes")</td>
-                    <td>
-                        <div class="mg-actions">
-                            <a asp-action="Edit" asp-route-id="@s.Id">Edit</a>
-                            @if (s.Id != me)
-                            {
-                                <form asp-action="Delete" asp-route-id="@s.Id" method="post" onsubmit="return confirm('Delete this staff account?');">
-                                    <button type="submit" class="mg-link-danger">Delete</button>
-                                </form>
-                            }
-                        </div>
-                    </td>
-                </tr>
-            }
-        </tbody>
-    </table>
+<div class="mg-toolbar">
+    <form method="get" data-search-form data-ajax="true"
+          data-ajax-update="#staffList" data-ajax-loading="#searchLoading">
+        <input type="hidden" name="sort" value="@(ViewData["Sort"])" />
+        <input type="hidden" name="dir" value="@(ViewData["Dir"])" />
+        <input class="mg-input" type="search" name="q" value="@(ViewData["Q"])"
+               placeholder="Search name, email, phone or ID..." autofocus />
+        <select class="mg-input" name="role" onchange="this.form.requestSubmit()">
+            <option value="">All roles</option>
+            <option value="@AppRoles.Staff" selected="@(role == AppRoles.Staff ? "selected" : null)">Staff</option>
+            <option value="@AppRoles.Admin" selected="@(role == AppRoles.Admin ? "selected" : null)">Admin</option>
+        </select>
+        <button class="btn btn-outline" type="submit">Search</button>
+        <a asp-action="Index">Clear</a>
+        <span id="searchLoading" class="search-loading">Loading...</span>
+    </form>
 </div>
+
+<div id="staffList">
+    @await Html.PartialAsync("_StaffList", Model)
+</div>
+
+@section foot {
+    <script src="/js/search-typing.js" asp-append-version="true"></script>
+}

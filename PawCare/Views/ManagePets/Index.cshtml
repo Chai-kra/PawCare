@@ -4,6 +4,26 @@
     ViewBag.HideTitle = true;
     var customerId = ViewData["CustomerId"] as string;
     var customerName = ViewData["CustomerName"] as string;
+    var type = ViewData["Type"] as string ?? "";
+}
+
+@section head {
+    <link rel="stylesheet" href="/css/search.css" asp-append-version="true" />
+    <style>
+        .mg-table th a.mg-sort {
+            color: inherit;
+            text-decoration: none;
+            white-space: nowrap;
+        }
+
+            .mg-table th a.mg-sort:hover {
+                text-decoration: underline;
+            }
+
+            .mg-table th a.mg-sort.active {
+                color: #0a7ea4;
+            }
+    </style>
 }
 
 <div class="mg-head">
@@ -12,48 +32,28 @@
 </div>
 
 <div class="mg-toolbar">
-    <form method="get">
+    <form method="get" data-search-form data-ajax="true"
+          data-ajax-update="#petList" data-ajax-loading="#searchLoading">
         <input type="hidden" name="customerId" value="@customerId" />
-        <input class="mg-input" type="search" name="q" value="@(ViewData["Q"])" placeholder="Search pet, breed or owner..." />
+        <input type="hidden" name="sort" value="@(ViewData["Sort"])" />
+        <input type="hidden" name="dir" value="@(ViewData["Dir"])" />
+        <input class="mg-input" type="search" name="q" value="@(ViewData["Q"])"
+               placeholder="Search pet, breed, owner or ID..." autofocus />
+        <select class="mg-input" name="type" onchange="this.form.requestSubmit()">
+            <option value="">All types</option>
+            <option value="Dog" selected="@(type == "Dog" ? "selected" : null)">Dog</option>
+            <option value="Cat" selected="@(type == "Cat" ? "selected" : null)">Cat</option>
+        </select>
         <button class="btn btn-outline" type="submit">Search</button>
-        <a asp-action="Index">Clear</a>
+        <a asp-action="Index" asp-route-customerId="@customerId">Clear</a>
+        <span id="searchLoading" class="search-loading">Loading...</span>
     </form>
 </div>
 
-@if (!Model.Any())
-{
-    <p class="mg-empty">No pets found.</p>
-}
-else
-{
-    <div class="mg-table-wrap">
-        <table class="mg-table">
-            <thead><tr><th>Photos</th><th>ID</th><th>Name</th><th>Type</th><th>Gender</th><th>Breed</th><th>Owner</th><th></th></tr></thead>
-            <tbody>
-                @foreach (var p in Model)
-                {
-                    <tr>
-                        <td>@foreach (var ph in p.Photos) {
-                            <img class="mg-thumb" src="/pets/@ph.FileName" alt="@p.Name" />
-                        }
-                    </td>
-                    <td>@p.Id</td>
-                    <td>@p.Name</td>
-                    <td>@p.Type</td>
-                    <td>@p.Gender</td>
-                    <td>@p.Breed</td>
-                    <td><a asp-controller="ManageCustomers" asp-action="Edit" asp-route-id="@p.CustomerId">@p.Customer.Name</a></td>
-                    <td>
-                        <div class="mg-actions">
-                            <a asp-action="Edit" asp-route-id="@p.Id">Edit</a>
-                            <form asp-action="Delete" asp-route-id="@p.Id" method="post" onsubmit="return confirm('Delete this pet?');">
-                                <button type="submit" class="mg-link-danger">Delete</button>
-                            </form>
-                        </div>
-                    </td>
-                </tr>
-            }
-        </tbody>
-    </table>
+<div id="petList">
+    @await Html.PartialAsync("_PetList", Model)
 </div>
+
+@section foot {
+    <script src="/js/search-typing.js" asp-append-version="true"></script>
 }

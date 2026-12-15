@@ -1,5 +1,5 @@
 ﻿using Microsoft.AspNetCore.Mvc.Rendering;
-
+using PawCare.Extensions;
 namespace PawCare.Controllers;
 
 [Authorize(Roles = AppRoles.StaffOrAdmin)]
@@ -7,16 +7,17 @@ public class ManageCustomersController(Database db, Helper hp) : Controller
 {
     private const string PhotoFolder = "photos";
     private const string PetFolder = "pets";
-
-    public async Task<IActionResult> Index(string? q)
+    public async Task<IActionResult> Index(string? q, string? sort, string? dir)
     {
         q = q?.Trim();
+        (sort, dir) = NormalizeSort(sort, dir, "name");
+
         var query = db.Customers.AsQueryable();
         if (!string.IsNullOrEmpty(q))
             query = query.Where(c => c.Name.Contains(q) || c.Email.Contains(q)
                                   || c.Id == q || (c.Phone != null && c.Phone.Contains(q)));
 
-        var rows = await query.OrderBy(c => c.Name).Select(c => new CustomerRowVM
+        var projected = query.Select(c => new CustomerRowVM
         {
             Id = c.Id,
             Name = c.Name,
@@ -25,15 +26,36 @@ public class ManageCustomersController(Database db, Helper hp) : Controller
             EmailConfirmed = c.EmailConfirmed,
             PetCount = c.Pets.Count,
             AppointmentCount = db.Appointments.Count(a => a.CustomerId == c.Id)
-        }).ToListAsync();
+        });
+
+        projected = (sort, dir == "desc") switch
+        {
+            ("id", false) => projected.OrderBy(c => c.Id),
+            ("id", true) => projected.OrderByDescending(c => c.Id),
+            ("email", false) => projected.OrderBy(c => c.Email),
+            ("email", true) => projected.OrderByDescending(c => c.Email),
+            ("phone", false) => projected.OrderBy(c => c.Phone),
+            ("phone", true) => projected.OrderByDescending(c => c.Phone),
+            ("verified", false) => projected.OrderBy(c => c.EmailConfirmed).ThenBy(c => c.Name),
+            ("verified", true) => projected.OrderByDescending(c => c.EmailConfirmed).ThenBy(c => c.Name),
+            ("pets", false) => projected.OrderBy(c => c.PetCount).ThenBy(c => c.Name),
+            ("pets", true) => projected.OrderByDescending(c => c.PetCount).ThenBy(c => c.Name),
+            ("appointments", false) => projected.OrderBy(c => c.AppointmentCount).ThenBy(c => c.Name),
+            ("appointments", true) => projected.OrderByDescending(c => c.AppointmentCount).ThenBy(c => c.Name),
+            ("name", true) => projected.OrderByDescending(c => c.Name),
+            _ => projected.OrderBy(c => c.Name),
+        };
 
         ViewData["Q"] = q;
+        ViewData["Sort"] = sort;
+        ViewData["Dir"] = dir;
+        var rows = await projected.ToListAsync();
+        if (Request.IsAjax())
+            return PartialView("_CustomerList", rows);
         return View(rows);
     }
-
     [HttpGet]
     public IActionResult Create() => View("Form", new CustomerFormVM());
-
     [HttpPost]
     public async Task<IActionResult> Create(CustomerFormVM vm)
     {
@@ -45,7 +67,6 @@ public class ManageCustomersController(Database db, Helper hp) : Controller
         if (ModelState.IsValid && await EmailTakenAsync(email, null))
             ModelState.AddModelError(nameof(vm.Email), "That email is already registered.");
         if (!ModelState.IsValid) return View("Form", vm);
-
         string? last = await db.Customers.MaxAsync(c => c.Id);
         db.Customers.Add(new Customer
         {
@@ -60,7 +81,6 @@ public class ManageCustomersController(Database db, Helper hp) : Controller
         TempData["Success"] = "Customer created.";
         return RedirectToAction(nameof(Index));
     }
-
     [HttpGet]
     public async Task<IActionResult> Edit(string id)
     {
@@ -75,13 +95,11 @@ public class ManageCustomersController(Database db, Helper hp) : Controller
             EmailConfirmed = c.EmailConfirmed
         });
     }
-
     [HttpPost]
     public async Task<IActionResult> Edit(CustomerFormVM vm)
     {
         var c = await db.Customers.FindAsync(vm.Id);
         if (c == null) return NotFound();
-
         var email = vm.Email.Trim().ToLower();
         var pwError = PasswordCheck.Validate(vm.Password, required: false);
         if (pwError != null) ModelState.AddModelError(nameof(vm.Password), pwError);
@@ -90,7 +108,6 @@ public class ManageCustomersController(Database db, Helper hp) : Controller
         if (ModelState.IsValid && await EmailTakenAsync(email, c.Id))
             ModelState.AddModelError(nameof(vm.Email), "That email is already registered.");
         if (!ModelState.IsValid) return View("Form", vm);
-
         c.Name = vm.Name.Trim();
         c.Email = email;
         c.Phone = phone;
@@ -105,31 +122,32 @@ public class ManageCustomersController(Database db, Helper hp) : Controller
         TempData["Success"] = "Customer updated.";
         return RedirectToAction(nameof(Index));
     }
-
     [HttpPost]
     public async Task<IActionResult> Delete(string id)
     {
         var c = await db.Customers.Include(x => x.Pets).ThenInclude(p => p.Photos)
             .FirstOrDefaultAsync(x => x.Id == id);
         if (c == null) return NotFound();
-
         if (await db.Appointments.AnyAsync(a => a.CustomerId == id))
         {
             TempData["Error"] = $"{c.Name} has appointments and cannot be deleted.";
             return RedirectToAction(nameof(Index));
         }
-
         var petFiles = c.Pets.SelectMany(p => p.Photos).Select(f => f.FileName).ToList();
         var photo = c.PhotoURL;
-        db.Customers.Remove(c);   // pets and pet photos cascade
+        db.Customers.Remove(c);
         await db.SaveChangesAsync();
-
         foreach (var f in petFiles) hp.DeletePhoto(f, PetFolder);
         hp.DeletePhoto(photo, PhotoFolder);
         TempData["Success"] = "Customer deleted.";
         return RedirectToAction(nameof(Index));
     }
-
+    private static (string sort, string dir) NormalizeSort(string? sort, string? dir, string fallback)
+    {
+        sort = string.IsNullOrWhiteSpace(sort) ? fallback : sort.Trim().ToLowerInvariant();
+        dir = string.Equals(dir, "desc", StringComparison.OrdinalIgnoreCase) ? "desc" : "asc";
+        return (sort, dir);
+    }
     private async Task<bool> EmailTakenAsync(string email, string? exceptCustomerId) =>
         await db.Customers.AnyAsync(c => c.Email == email && c.Id != exceptCustomerId)
         || await db.Staff.AnyAsync(s => s.Email == email);
