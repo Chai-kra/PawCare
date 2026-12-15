@@ -1,30 +1,43 @@
 ﻿@model DashboardVM
-
-@*      Dev note:
-    -- Add pie charts later on (2/12)
-    -- Maybe a total lifetime revenue counter? Doesnt seem fitting though... 
-*@
-
-@*
-    PLEASE TEST WITH DUMMY DATA, I DONT WANT TO COMMIT A BUNCH OF TEST DATA YET CAUSE MY TEAMMATES WILL BREAK IT!!! --Chai
-*@
-
 @{
     ViewBag.Title = "Management dashboard";
 }
 
 <div class="mg-stats">
-    <a class="mg-stat" asp-controller="ManageAppointments" asp-action="Index" asp-route-from="@DateTime.Today.ToString("yyyy-MM-dd")" asp-route-to="@DateTime.Today.ToString("yyyy-MM-dd")">
+    <a class="mg-stat" asp-controller="ManageAppointments" asp-action="Index"
+       asp-route-from="@DateTime.Today.ToString("yyyy-MM-dd")"
+       asp-route-to="@DateTime.Today.ToString("yyyy-MM-dd")">
         <strong>@Model.TodayAppointments</strong><span>Appointments today</span>
     </a>
     <a class="mg-stat" asp-controller="ManageAppointments" asp-action="Index" asp-route-status="PendingPayment">
         <strong>@Model.PendingPayments</strong><span>Awaiting payment</span>
     </a>
-    <div class="mg-stat"><strong>RM @Model.RevenueThisMonth.ToString("0.00")</strong><span>Paid this month</span></div>
-    <a class="mg-stat" asp-controller="ManageProducts" asp-action="Index"><strong>@Model.Products</strong><span>Products</span></a>
-    <a class="mg-stat" asp-controller="ManageCustomers" asp-action="Index"><strong>@Model.Customers</strong><span>Customers</span></a>
-    <a class="mg-stat" asp-controller="ManagePets" asp-action="Index"><strong>@Model.Pets</strong><span>Pets</span></a>
-    <a class="mg-stat" asp-controller="ManageStaff" asp-action="Index"><strong>@Model.Staff</strong><span>Staff</span></a>
+    <div class="mg-stat">
+        <strong>RM @Model.RevenueThisMonth.ToString("0.00")</strong><span>Paid this month</span>
+    </div>
+    <a class="mg-stat" asp-controller="ManageProducts" asp-action="Index">
+        <strong>@Model.Products</strong><span>Products</span>
+    </a>
+    <a class="mg-stat" asp-controller="ManageCustomers" asp-action="Index">
+        <strong>@Model.Customers</strong><span>Customers</span>
+    </a>
+    <a class="mg-stat" asp-controller="ManagePets" asp-action="Index">
+        <strong>@Model.Pets</strong><span>Pets</span>
+    </a>
+    <a class="mg-stat" asp-controller="ManageStaff" asp-action="Index">
+        <strong>@Model.Staff</strong><span>Staff</span>
+    </a>
+</div>
+
+<div class="mg-charts">
+    <div class="mg-chart-card">
+        <h3>Payments</h3>
+        <div class="mg-chart"><canvas id="paymentChart"></canvas></div>
+    </div>
+    <div class="mg-chart-card">
+        <h3>Customers, staff &amp; pets</h3>
+        <div class="mg-chart"><canvas id="peopleChart"></canvas></div>
+    </div>
 </div>
 
 <div class="mg-head">
@@ -40,7 +53,17 @@ else
 {
     <div class="mg-table-wrap">
         <table class="mg-table">
-            <thead><tr><th>When</th><th>Customer</th><th>Pet</th><th>Service</th><th>Staff</th><th>Status</th><th></th></tr></thead>
+            <thead>
+                <tr>
+                    <th>When</th>
+                    <th>Customer</th>
+                    <th>Pet</th>
+                    <th>Service</th>
+                    <th>Staff</th>
+                    <th>Status</th>
+                    <th></th>
+                </tr>
+            </thead>
             <tbody>
                 @foreach (var a in Model.Next)
                 {
@@ -51,10 +74,56 @@ else
                         <td>@a.Service</td>
                         <td>@a.StaffName</td>
                         <td><span class="bk-badge bk-@a.Status.ToString().ToLower()">@a.Status</span></td>
-                        <td><a asp-controller="ManageAppointments" asp-action="Details" asp-route-id="@a.Id">View</a></td>
+                        <td>
+                            <a asp-controller="ManageAppointments" asp-action="Details" asp-route-id="@a.Id">View</a>
+                        </td>
                     </tr>
                 }
             </tbody>
         </table>
     </div>
+}
+
+@section foot {
+    <script src="/js/chart.umd.min.js"></script>
+    <script>
+        function pieChart(canvasId, data, colors) {
+            const total = data.reduce((s, x) => s + x.value, 0);
+            new Chart(document.getElementById(canvasId), {
+                type: 'pie',
+                data: {
+                    labels: data.map(x => x.label),
+                    datasets: [{
+                        data: data.map(x => x.value),
+                        backgroundColor: colors,
+                        borderColor: '#fff',
+                        borderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'bottom' },
+                        tooltip: {
+                            callbacks: {
+                                label: (ctx) => {
+                                    const pct = total ? (ctx.parsed / total * 100).toFixed(0) : 0;
+                                    return `${ctx.label}: ${ctx.parsed} (${pct}%)`;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        pieChart('paymentChart',
+                    @Html.Raw(Json.Serialize(ViewBag.PaymentChart)),
+            ['#e08d5a', '#6aa84f']);
+
+        pieChart('peopleChart',
+                    @Html.Raw(Json.Serialize(ViewBag.PeopleChart)),
+            ['#4a8db7', '#8e7cc3', '#c25b8a']);
+    </script>
 }

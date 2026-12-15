@@ -1,8 +1,5 @@
 ﻿namespace PawCare.Controllers;
 
-//I dont know how to combine the 4 management controllers into one but still have seperate pages 
-//So 4 controllers it is
-
 [Authorize(Roles = AppRoles.StaffOrAdmin)]
 public class ManageController(Database db) : Controller
 {
@@ -13,6 +10,7 @@ public class ManageController(Database db) : Controller
         var monthStart = new DateTime(today.Year, today.Month, 1);
         var holdCutoff = DateTime.Now.AddMinutes(-BookingRules.HoldMinutes);
         var now = DateTime.Now;
+
         var serviceRevenue = await db.Payments
             .Where(p => p.Status == PaymentStatus.Paid && p.PaidAt >= monthStart)
             .SumAsync(p => (decimal?)p.Amount) ?? 0m;
@@ -20,18 +18,43 @@ public class ManageController(Database db) : Controller
             .Where(o => o.Status == OrderStatus.Paid && o.PaidAt >= monthStart)
             .SumAsync(o => (decimal?)o.TotalAmount) ?? 0m;
 
+        var customers = await db.Customers.CountAsync();
+        var pets = await db.Pets.CountAsync();
+        var staff = await db.Staff.CountAsync();
+
+        var pendingPayments = await db.Appointments.CountAsync(a =>
+            a.Status == AppointmentStatus.PendingPayment && a.CreatedAt >= holdCutoff);
+
+        // Paid = appointment payments + product orders that are paid
+        var paidAppointments = await db.Payments.CountAsync(p => p.Status == PaymentStatus.Paid);
+        var paidOrders = await db.Orders.CountAsync(o => o.Status == OrderStatus.Paid);
+        var totalPaid = paidAppointments + paidOrders;
+
+        ViewBag.PaymentChart = new[]
+        {
+            new { label = "Awaiting payment", value = pendingPayments },
+            new { label = "Total paid", value = totalPaid }
+        };
+        ViewBag.PeopleChart = new[]
+        {
+            new { label = "Customers", value = customers },
+            new { label = "Staff", value = staff },
+            new { label = "Pets", value = pets }
+        };
+
         var vm = new DashboardVM
         {
-            Customers = await db.Customers.CountAsync(),
-            Pets = await db.Pets.CountAsync(),
-            Staff = await db.Staff.CountAsync(),
+            Customers = customers,
+            Pets = pets,
+            Staff = staff,
             Products = await db.Products.CountAsync(),
             TodayAppointments = await db.Appointments.CountAsync(a =>
                 a.StartTime >= today && a.StartTime < tomorrow
                 && a.Status != AppointmentStatus.Cancelled && a.Status != AppointmentStatus.Expired),
-            PendingPayments = await db.Appointments.CountAsync(a =>
-                a.Status == AppointmentStatus.PendingPayment && a.CreatedAt >= holdCutoff),
+            PendingPayments = pendingPayments,
             RevenueThisMonth = serviceRevenue + productRevenue,
+            ServiceRevenueThisMonth = serviceRevenue,
+            ProductRevenueThisMonth = productRevenue,
             Next = await db.Appointments
                 .Where(a => a.StartTime >= now
                     && (a.Status == AppointmentStatus.Confirmed || a.Status == AppointmentStatus.PendingPayment))
