@@ -9,15 +9,22 @@ else
     <p class="result-count">@Model.Count pet(s)</p>
     <div class="mg-table-wrap">
         <table class="mg-table">
+            @{
+                var q = ViewData["Q"] as string;
+                var customerId = ViewData["CustomerId"] as string;
+                var type = ViewData["Type"] as string;
+                var filters = new { q, customerId, type };
+            }
+            @* ... *@
             <thead>
                 <tr>
                     <th>Photos</th>
-                    <th>ID</th>
-                    <th>Name</th>
-                    <th>Type</th>
-                    <th>Gender</th>
-                    <th>Breed</th>
-                    <th>Owner</th>
+                    <th>@Html.SortColumn("id", "ID", "#petList", filters)</th>
+                    <th>@Html.SortColumn("name", "Name", "#petList", filters)</th>
+                    <th>@Html.SortColumn("type", "Type", "#petList", filters)</th>
+                    <th>@Html.SortColumn("gender", "Gender", "#petList", filters)</th>
+                    <th>@Html.SortColumn("breed", "Breed", "#petList", filters)</th>
+                    <th>@Html.SortColumn("owner", "Owner", "#petList", filters)</th>
                     <th></th>
                 </tr>
             </thead>

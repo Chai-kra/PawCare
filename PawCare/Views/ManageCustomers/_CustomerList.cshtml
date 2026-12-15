@@ -1,11 +1,7 @@
 ﻿@model List<CustomerRowVM>
 @{
     var q = ViewData["Q"] as string;
-    var sort = ViewData["Sort"] as string ?? "name";
-    var dir = ViewData["Dir"] as string ?? "asc";
-    string Arrow(string col) => sort == col ? (dir == "asc" ? " ▲" : " ▼") : "";
-    string NextDir(string col) => sort == col && dir == "asc" ? "desc" : "asc";
-    string SortHref(string col) => Url.Action("Index", new { q, sort = col, dir = NextDir(col) })!;
+    var filters = new { q };
 }
 
 @if (!Model.Any())
@@ -19,41 +15,13 @@ else
         <table class="mg-table">
             <thead>
                 <tr>
-                    <th>
-                        <a class="mg-sort @(sort == "id" ? "active" : null)" data-ajax="true"
-                           data-ajax-update="#customerList" data-ajax-loading="#searchLoading"
-                           href="@SortHref("id")">ID@Arrow("id")</a>
-                    </th>
-                    <th>
-                        <a class="mg-sort @(sort == "name" ? "active" : null)" data-ajax="true"
-                           data-ajax-update="#customerList" data-ajax-loading="#searchLoading"
-                           href="@SortHref("name")">Name@Arrow("name")</a>
-                    </th>
-                    <th>
-                        <a class="mg-sort @(sort == "email" ? "active" : null)" data-ajax="true"
-                           data-ajax-update="#customerList" data-ajax-loading="#searchLoading"
-                           href="@SortHref("email")">Email@Arrow("email")</a>
-                    </th>
-                    <th>
-                        <a class="mg-sort @(sort == "phone" ? "active" : null)" data-ajax="true"
-                           data-ajax-update="#customerList" data-ajax-loading="#searchLoading"
-                           href="@SortHref("phone")">Phone@Arrow("phone")</a>
-                    </th>
-                    <th>
-                        <a class="mg-sort @(sort == "verified" ? "active" : null)" data-ajax="true"
-                           data-ajax-update="#customerList" data-ajax-loading="#searchLoading"
-                           href="@SortHref("verified")">Verified@Arrow("verified")</a>
-                    </th>
-                    <th>
-                        <a class="mg-sort @(sort == "pets" ? "active" : null)" data-ajax="true"
-                           data-ajax-update="#customerList" data-ajax-loading="#searchLoading"
-                           href="@SortHref("pets")">Pets@Arrow("pets")</a>
-                    </th>
-                    <th>
-                        <a class="mg-sort @(sort == "appointments" ? "active" : null)" data-ajax="true"
-                           data-ajax-update="#customerList" data-ajax-loading="#searchLoading"
-                           href="@SortHref("appointments")">Appointments@Arrow("appointments")</a>
-                    </th>
+                    <th>@Html.SortColumn("id", "ID", "#customerList", filters)</th>
+                    <th>@Html.SortColumn("name", "Name", "#customerList", filters)</th>
+                    <th>@Html.SortColumn("email", "Email", "#customerList", filters)</th>
+                    <th>@Html.SortColumn("phone", "Phone", "#customerList", filters)</th>
+                    <th>@Html.SortColumn("verified", "Verified", "#customerList", filters)</th>
+                    <th>@Html.SortColumn("pets", "Pets", "#customerList", filters)</th>
+                    <th>@Html.SortColumn("appointments", "Appointments", "#customerList", filters)</th>
                     <th></th>
                 </tr>
             </thead>
