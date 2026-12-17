@@ -38,7 +38,6 @@ public static class BookingRules
 
     public static bool CanCancel(AppointmentStatus status, DateTime startTime)
     {
-        return (status == AppointmentStatus.PendingPayment || status == AppointmentStatus.Confirmed)
-            && startTime > DateTime.Now.AddHours(MinCancelHours);
+        return status == AppointmentStatus.PendingPayment && startTime > DateTime.Now;
     }
 }

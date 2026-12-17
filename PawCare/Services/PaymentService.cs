@@ -147,7 +147,7 @@ public class PaymentService(Database db, ILogger<PaymentService> logger, IEmailS
 
                 {(link != null ? "View Or Print Your Receipt (Login Required): " + link : "")}
 
-                Cancellations are free up to {BookingRules.MinCancelHours} hours before the appointment.
+                To change or cancel a paid booking, please contact us.
 
                 Once Again, Thank You For Choosing PawCare. We look forward to seeing you and your pet soon!
                 PawCare Team
@@ -169,5 +169,31 @@ public class PaymentService(Database db, ILogger<PaymentService> logger, IEmailS
         var last = await db.Payments.OrderByDescending(p => p.Id).Select(p => p.Id).FirstOrDefaultAsync();
         var n = last == null ? 0 : int.Parse(last.Substring(1));
         return "Y" + (n + 1).ToString("D6");
+    }
+
+    public async Task SyncPaymentAsync(string appointmentId)
+    {
+        var sessionIds = await db.Payments
+            .Where(p => p.AppointmentId == appointmentId && p.Status == PaymentStatus.Pending)
+            .Select(p => p.StripeSessionId)
+            .ToListAsync();
+
+        logger.LogWarning("SYNC {Appt}: {N} pending checkout session(s)", appointmentId, sessionIds.Count);
+
+        foreach (var sessionId in sessionIds)
+        {
+            try
+            {
+                var session = await new SessionService().GetAsync(sessionId);
+                logger.LogWarning("SESSION {S}: payment_status={P}, status={St}", sessionId, session.PaymentStatus, session.Status);
+
+                if (session.PaymentStatus == "paid")
+                    await MarkPaidAsync(session.Id, session.PaymentIntentId);
+            }
+            catch (StripeException ex)
+            {
+                logger.LogWarning(ex, "Could not check Stripe session {S}", sessionId);
+            }
+        }
     }
 }

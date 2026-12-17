@@ -282,7 +282,7 @@ public class BookingController(Database db, PaymentService payments) : Controlle
 
         if (!BookingRules.CanCancel(a.Status, a.StartTime))
         {
-            TempData["Error"] = $"This appointment can no longer be cancelled online (it must be at least {BookingRules.MinCancelHours} hours away).";
+            TempData["Error"] = "This appointment can no longer be cancelled online. Paid bookings can only be changed by contacting us.";
             return RedirectToAction(nameof(Details), new { id });
         }
 
