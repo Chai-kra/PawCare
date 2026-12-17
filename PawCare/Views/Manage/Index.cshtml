@@ -31,8 +31,8 @@
 
 <div class="mg-charts">
     <div class="mg-chart-card">
-        <h3>Payments</h3>
-        <div class="mg-chart"><canvas id="paymentChart"></canvas></div>
+        <h3>Appointments by status</h3>
+        <div class="mg-chart"><canvas id="appointmentStatusChart"></canvas></div>
     </div>
     <div class="mg-chart-card">
         <h3>Customers, staff &amp; pets</h3>
@@ -68,15 +68,13 @@ else
                 @foreach (var a in Model.Next)
                 {
                     <tr>
-                        <td>@a.StartTime.ToString("ddd, dd MMM yyyy h:mm tt")</td>
+                        <td>@a.StartTime.ToString("ddd, dd MMM yyyy · h:mm tt")</td>
                         <td>@a.CustomerName</td>
                         <td>@a.PetName</td>
                         <td>@a.Service</td>
                         <td>@a.StaffName</td>
                         <td><span class="bk-badge bk-@a.Status.ToString().ToLower()">@a.Status</span></td>
-                        <td>
-                            <a asp-controller="ManageAppointments" asp-action="Details" asp-route-id="@a.Id">View</a>
-                        </td>
+                        <td><a asp-controller="ManageAppointments" asp-action="Details" asp-route-id="@a.Id">View</a></td>
                     </tr>
                 }
             </tbody>
@@ -88,8 +86,10 @@ else
     <script src="/js/chart.umd.min.js"></script>
     <script>
         function pieChart(canvasId, data, colors) {
+            const el = document.getElementById(canvasId);
+            if (!el || !data || !data.length) return;
             const total = data.reduce((s, x) => s + x.value, 0);
-            new Chart(document.getElementById(canvasId), {
+            new Chart(el, {
                 type: 'pie',
                 data: {
                     labels: data.map(x => x.label),
@@ -118,12 +118,12 @@ else
             });
         }
 
-        pieChart('paymentChart',
-                    @Html.Raw(Json.Serialize(ViewBag.PaymentChart)),
-            ['#e08d5a', '#6aa84f']);
+        pieChart('appointmentStatusChart',
+                            @Html.Raw(Json.Serialize(ViewBag.AppointmentStatusChart)),
+            ['#e08d5a', '#6aa84f', '#4a8db7', '#c25b8a', '#8e7cc3', '#999999']);
 
         pieChart('peopleChart',
-                    @Html.Raw(Json.Serialize(ViewBag.PeopleChart)),
+                            @Html.Raw(Json.Serialize(ViewBag.PeopleChart)),
             ['#4a8db7', '#8e7cc3', '#c25b8a']);
     </script>
 }
